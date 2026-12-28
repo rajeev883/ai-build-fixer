@@ -81,6 +81,11 @@ class Report:
     # Why the fix is not tested. Empty if it is tested and all tests pass, or if there is no fix.
     not_tested_reason: str
     usage: Usage
+    # The whole new text of the file, if there is a fix
+    fixed_text: str = ""
+    # The address of the pull request, or why there is none. Both are empty if nobody asked for one.
+    pull_request_url: str = ""
+    no_pull_request_reason: str = ""
 
 
 class State(TypedDict):
@@ -161,6 +166,7 @@ async def explain_build(
         tests_after=end["tests_after"] if has_fix else "",
         not_tested_reason=end["not_tested_reason"] if has_fix else "",
         usage=budget.usage,
+        fixed_text=end["fixed_text"] if has_fix else "",
     )
 
 

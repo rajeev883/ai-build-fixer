@@ -22,6 +22,14 @@ class UnsafePathError(RefusedError):
     """The path could lead out of the repository."""
 
 
+class NotProvenError(RefusedError):
+    """The sandbox has not shown that this exact change works."""
+
+
+class PullRequestRefusedError(RefusedError):
+    """A safety rule forbids a pull request for this build or this file."""
+
+
 class GitHubError(ToolError):
     """GitHub refused the request, could not be reached, or sent an answer we cannot use."""
 

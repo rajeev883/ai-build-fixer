@@ -1,4 +1,7 @@
-"""A small read-only GitHub client. It only sends GET requests."""
+"""A small read-only GitHub client. It only sends GET requests.
+
+github_app.py is the one that writes.
+"""
 
 import base64
 from collections.abc import AsyncIterator, Mapping
@@ -38,6 +41,7 @@ class WorkflowRun(BaseModel):
     event: str
     created_at: datetime
     html_url: str
+    conclusion: str | None = None
     # Where the code comes from. It is empty if that repository was deleted.
     head_repository: SourceRepository | None = None
 
@@ -74,9 +78,14 @@ class Content(BaseModel):
     """A file or a folder. A file has content, a folder has entries."""
 
     type: str
+    sha: str = ""
     encoding: str | None = None
     content: str | None = None
     entries: list[ContentEntry] = []
+
+
+class Branch(BaseModel):
+    commit: "CommitListItem"
 
 
 class CommitListItem(BaseModel):
@@ -161,7 +170,16 @@ class GitHubClient:
         if branch is not None:
             params["branch"] = branch
         response = await self._get(f"/repos/{repository}/actions/runs", params)
-        return _parse(WorkflowRunPage, response)
+        return parse(WorkflowRunPage, response)
+
+    async def get_run(self, repository: str, run_id: int) -> WorkflowRun:
+        """One run. `repository` must come from the allowed list."""
+        return parse(WorkflowRun, await self._get(f"/repos/{repository}/actions/runs/{run_id}", {}))
+
+    async def newest_commit(self, repository: str, branch: str) -> str:
+        """The commit a branch points to now. `repository` must come from the allowed list."""
+        response = await self._get(f"/repos/{repository}/branches/{to_url_path(branch)}", {})
+        return parse(Branch, response).commit.sha
 
     async def list_jobs(self, repository: str, run_id: int) -> list[Job]:
         """All jobs of the newest attempt. `repository` must come from the allowed list."""
@@ -172,7 +190,7 @@ class GitHubClient:
                 f"/repos/{repository}/actions/runs/{run_id}/jobs",
                 {"filter": "latest", "per_page": PAGE_SIZE, "page": page_number},
             )
-            page = _parse(JobPage, response)
+            page = parse(JobPage, response)
             jobs += page.jobs
             if not page.jobs or len(jobs) >= page.total_count:
                 return jobs
@@ -204,7 +222,7 @@ class GitHubClient:
             # With this format, GitHub describes files and folders in the same way.
             accept="application/vnd.github.object+json",
         )
-        content = _parse(Content, response)
+        content = parse(Content, response)
         if content.type == "dir":
             names = [
                 f"{entry.name}/" if entry.type == "dir" else entry.name for entry in content.entries
@@ -219,6 +237,18 @@ class GitHubClient:
             raise GitHubError("This is not a text file.")
         return raw.decode("utf-8", errors="replace")
 
+    async def read_original(self, repository: str, path: str, *, ref: str) -> tuple[str, bytes]:
+        """GitHub's ID of a file and its exact bytes. `repository` must be from the allowed list."""
+        response = await self._get(
+            f"/repos/{repository}/contents/{to_url_path(path)}",
+            {"ref": ref},
+            accept="application/vnd.github.object+json",
+        )
+        content = parse(Content, response)
+        if content.type != "file" or content.content is None or content.encoding != "base64":
+            raise GitHubError("This is not a file that can be changed.")
+        return content.sha, base64.b64decode(content.content)
+
     async def list_commits(
         self, repository: str, *, ref: str | None, limit: int
     ) -> list[CommitDetails]:
@@ -229,12 +259,12 @@ class GitHubClient:
         response = await self._get(f"/repos/{repository}/commits", params)
         # The list has no changed files, so each commit needs a request of its own.
         return [
-            _parse(CommitDetails, await self._get(f"/repos/{repository}/commits/{commit.sha}", {}))
-            for commit in _parse(CommitList, response).root
+            parse(CommitDetails, await self._get(f"/repos/{repository}/commits/{commit.sha}", {}))
+            for commit in parse(CommitList, response).root
         ]
 
     async def _download(self, path: str, *, max_bytes: int) -> bytes:
-        async with _explain_network_errors(), self._http.stream("GET", path) as response:
+        async with explain_network_errors(), self._http.stream("GET", path) as response:
             if response.status_code != httpx2.codes.FOUND:
                 _require_ok(response)
                 return await _read_limited(response, max_bytes)
@@ -243,7 +273,7 @@ class GitHubClient:
         # GitHub answers with a short-lived address on the server that stores the data.
         if not address.startswith("https://"):
             raise GitHubError("GitHub sent an answer in a form we do not know.")
-        async with _explain_network_errors(), self._downloads.stream("GET", address) as response:
+        async with explain_network_errors(), self._downloads.stream("GET", address) as response:
             if response.status_code == httpx2.codes.NOT_FOUND:
                 raise GitHubError(_explain(response))
             if response.status_code != httpx2.codes.OK:
@@ -255,14 +285,14 @@ class GitHubClient:
     async def _get(
         self, path: str, params: Mapping[str, str | int], *, accept: str = JSON_FORMAT
     ) -> httpx2.Response:
-        async with _explain_network_errors():
+        async with explain_network_errors():
             response = await self._http.get(path, params=params, headers={"Accept": accept})
         _require_ok(response)
         return response
 
 
 @asynccontextmanager
-async def _explain_network_errors() -> AsyncIterator[None]:
+async def explain_network_errors() -> AsyncIterator[None]:
     try:
         yield
     except httpx2.TimeoutException as error:
@@ -271,7 +301,7 @@ async def _explain_network_errors() -> AsyncIterator[None]:
         raise GitHubError("Could not reach GitHub. Check the internet connection.") from error
 
 
-def _parse[Model: BaseModel](model: type[Model], response: httpx2.Response) -> Model:
+def parse[Model: BaseModel](model: type[Model], response: httpx2.Response) -> Model:
     try:
         return model.model_validate_json(response.content)
     except ValidationError as error:

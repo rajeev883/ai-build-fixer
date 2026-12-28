@@ -10,6 +10,7 @@ import anyio
 from build_fixer.mcp_server.allowed import AllowedRepositories
 from build_fixer.mcp_server.audit import AuditLog
 from build_fixer.mcp_server.github import GitHubClient
+from build_fixer.mcp_server.github_app import GitHubApp
 from build_fixer.mcp_server.server import create_server
 from build_fixer.mcp_server.settings import Settings, SettingsError, load_settings
 from build_fixer.sandbox.config import load_sandbox_config
@@ -28,9 +29,13 @@ def say(message: str) -> None:
 
 
 async def serve(settings: Settings, sandbox: Sandbox, audit_log: AuditLog) -> None:
+    app = None
+    if settings.app_id and settings.app_private_key:
+        app = GitHubApp(settings.app_id, settings.app_private_key)
     async with GitHubClient(settings.github_token) as github:
         server = create_server(
             github=github,
+            app=app,
             allowed=AllowedRepositories(settings.allowed_repositories),
             sandbox=sandbox,
             audit_log=audit_log,

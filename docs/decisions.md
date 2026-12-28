@@ -431,3 +431,49 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 **Good to know:** it looks at 30 builds for each repository. A build that fails in the few seconds between this look and the start of the server is missed until the next start.
 
 **Other option:** ask GitHub every few minutes and use no webhooks. It is simpler and needs no smee.io, but it reacts more slowly and sends many useless requests.
+
+### 39. A GitHub App opens the pull requests
+
+**Date:** 2026-12-28
+
+**Choice:** reading still uses the read-only token. Only for a pull request, the program signs in as a GitHub App and gets a key for this one repository. The key is deleted right after, and it ends by itself after one hour.
+
+**Why:** the pull request comes from the App and not from a person. So everybody sees who wrote it, and the owner can approve it. Nobody can approve a pull request that comes from their own account. Two keys also mean that a mistake in the reading part cannot write.
+
+**Good to know:** GitHub has no permission that allows a new branch but not a merge. Our code cannot merge, but the key could. A rule on the main branch closes this gap.
+
+**Other option:** one personal token that can read and write. It is quicker to set up, but it lives for weeks and acts in the name of a person.
+
+### 40. The server checks the proof itself
+
+**Date:** 2026-12-28
+
+**Choice:** the MCP server remembers which commit failed and which exact change passed in its sandbox. `open_fix_pull_request` accepts only such a change.
+
+**Why:** the safety rule must also hold if the agent has a mistake or another program uses the server. The tool does not have to believe anybody.
+
+**Good to know:** the server forgets this when it stops. The worker starts one server for each job, so the test and the pull request always belong to the same server.
+
+**Other option:** trust the agent, which checks the tests too. That is less code, but one mistake in the agent could then open a pull request without a test.
+
+### 41. The fix goes to the branch that failed
+
+**Date:** 2026-12-28
+
+**Choice:** the pull request asks to merge into the branch of the failed build. If that branch has newer commits, there is no pull request.
+
+**Why:** a mistake is often found in a branch that is not merged yet, and there it should be fixed. The tests ran with the code of the failed build, so they say nothing about newer code.
+
+**Other option:** write the change directly to the failed branch. That saves a step, but then nobody has approved it.
+
+### 42. A new branch for each pull request
+
+**Date:** 2026-12-28
+
+**Choice:** the name of the branch has a random end, and the program never changes or deletes a branch that exists.
+
+**Why:** if something stops in the middle, the next try simply takes a new name. We never need the dangerous step of overwriting a branch.
+
+**Good to know:** a try that stops in the middle can leave a branch without a pull request. It does no harm, and a person can delete it.
+
+**Other option:** one fixed name for each build. It looks tidier, but a second try would have to overwrite the first one.

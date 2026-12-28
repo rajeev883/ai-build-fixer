@@ -35,6 +35,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Webhook receiver, `python -m build_fixer.backend`. It takes messages from GitHub about failed builds and saves one job for each build in PostgreSQL.
 - Worker, `python -m build_fixer.backend.worker`. It takes one job at a time, runs the agent and saves the report. A job gets at most two tries.
 - When the backend starts, it looks for failed builds that it missed.
+- Seventh tool, `open_fix_pull_request`. It opens a pull request on a new branch, only for a change that the sandbox has proven. A person must merge it.
+- Connection to a GitHub App, with a short-lived key for each pull request. New settings `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY_PATH`.
+- The worker opens a pull request after a proven fix. The report shows its address, or why there is none.
 - `compose.yaml`, which starts PostgreSQL on this computer.
 - New settings `GITHUB_WEBHOOK_SECRET` and `DATABASE_PASSWORD`.
 - A seventh automatic check, which tests the job queue on a real PostgreSQL.
