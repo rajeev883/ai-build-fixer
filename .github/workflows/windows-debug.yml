@@ -20,7 +20,7 @@ jobs:
           cp .env.example .env
           sed -i 's|^ALLOWED_REPOSITORIES=|ALLOWED_REPOSITORIES=rajeev883/build-fixer-sample-app|' .env
           python -m uv python install 3.15
-          python -m uv run -p 3.15 --env-file .env python scripts/windows_diagnose.py
+          python -m uv run -p 3.15 --env-file .env python scripts/live_check.py
       - name: In a terminal like the one in VS Code
         shell: pwsh
         run: |
@@ -33,6 +33,10 @@ jobs:
           "@
           Set-Content pty.py $code
           $env:PYTHONUTF8 = '1'
-          python pty.py python -m uv run -p 3.15 --env-file .env python scripts/windows_diagnose.py
+          python pty.py python -m uv run -p 3.15 --env-file .env python scripts/live_check.py
           echo "----- git bash in that terminal"
-          python pty.py "C:\Program Files\Git\bin\bash.exe" --login -c "python -m uv run -p 3.15 --env-file .env python scripts/windows_diagnose.py"
+          python pty.py "C:\Program Files\Git\bin\bash.exe" --login -c "python -m uv run -p 3.15 --env-file .env python scripts/live_check.py"
+          echo "----- live check in git bash"
+          python pty.py "C:\\Program Files\\Git\\bin\\bash.exe" --login -c "python -m uv run -p 3.15 --env-file .env python scripts/live_check.py; echo exit `$?"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

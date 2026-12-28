@@ -96,13 +96,14 @@ python -m uv run --env-file .env python scripts/live_check.py
 
 ## Automatic checks
 
-GitHub runs four checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/checks.yml`.
+GitHub runs five checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/checks.yml`.
 
 | Check | Tool | What it looks for |
 | --- | --- | --- |
 | Lint | Ruff | Common mistakes, risky code and untidy formatting |
 | Types | mypy | Values of the wrong type, such as text where a number is needed |
 | Tests | pytest | Code that does not do what the tests expect |
+| Tests on Windows | pytest | The same tests on Windows, because the project runs on a Windows PC |
 | Secret scan | Gitleaks | Keys and passwords in any commit, old ones included |
 
 You do not need to run them on your own computer. If you want to, install [uv](https://docs.astral.sh/uv/) once with `python -m pip install uv`, then run these in the project folder:
@@ -123,7 +124,7 @@ The first run also creates a `.venv` folder with the right versions of the tools
 | Setting | Needed? | What it is |
 | --- | --- | --- |
 | `ALLOWED_REPOSITORIES` | Yes | Repositories the tools may read, as `owner/name`, separated by commas |
-| `GITHUB_TOKEN` | Recommended | Read-only token with the repository permissions Actions and Contents. Without it, only public repositories work, with a low request limit |
+| `GITHUB_TOKEN` | Yes | Read-only token with the repository permissions Actions and Contents. `get_run_logs` does not work without it, not even for a public repository |
 | `AUDIT_LOG_PATH` | No | Where the audit log goes. Empty means `logs/audit.jsonl` |
 
 Copy `.env.example` to `.env` and put the real values in `.env`. Git ignores `.env`, so it stays on your computer. Never put a real key in `.env.example`, in code or in a screenshot.

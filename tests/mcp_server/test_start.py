@@ -45,3 +45,23 @@ def test_a_missing_setting_is_explained() -> None:
 
     assert result.returncode == 1
     assert "Settings problem: ALLOWED_REPOSITORIES is empty" in result.stderr
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="/dev/full exists only on Linux")
+@pytest.mark.anyio
+async def test_works_when_nothing_can_be_written_to_the_terminal(tmp_path: Path) -> None:
+    """This happens on Windows in Git Bash inside VS Code. There the server stopped at the start."""
+    settings = {
+        "ALLOWED_REPOSITORIES": "octo/shop",
+        "AUDIT_LOG_PATH": str(tmp_path / "audit.jsonl"),
+    }
+    server = StdioServerParameters(
+        command=sys.executable, args=COMMAND, env=dict(os.environ) | settings
+    )
+
+    # Every write to /dev/full fails.
+    with open("/dev/full", "w") as broken_terminal:
+        async with Client(stdio_client(server, errlog=broken_terminal)) as client:
+            refused = await client.call_tool("list_failed_runs", {"repository": "someone/else"})
+
+    assert refused.is_error

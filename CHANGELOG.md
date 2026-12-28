@@ -11,6 +11,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Second tool, `get_run_logs`: the logs of the failed jobs in a run, with secrets removed and only the end shown.
 - Last read-only tools: `read_file`, `search_code` and `get_recent_changes`. Files that usually hold secrets are not shown.
 - `scripts/live_check.py`, which tries every tool on the real GitHub.
+- The tests now also run on Windows.
+
+### Fixed
+
+- The MCP server stopped at the start on Windows when a client started it from Git Bash inside VS Code.
 - Guards around every tool: allowed repository list, typed inputs, time limits, clear errors and an audit log.
 - New setting `AUDIT_LOG_PATH`.
 - Folder structure for the MCP server, agent, sandbox, backend, tests, evaluation and infrastructure.
