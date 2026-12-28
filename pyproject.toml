@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.33"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ai-build-fixer"
+version = "0.0.0"
+description = "Explains failed CI builds and proposes tested fixes."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+# Tools for checking the code. They are not needed to run it.
+[dependency-groups]
+dev = [
+    "mypy>=2.5",
+    "pytest>=9.2",
+    "ruff>=0.17.8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/build_fixer"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# E, F: basic mistakes. I: import order. UP: old Python style.
+# B: likely bugs. S: security mistakes.
+select = ["E", "F", "I", "UP", "B", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# pytest tests are written with "assert", which rule S101 forbids elsewhere.
+"tests/**" = ["S101"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest]
+testpaths = ["tests"]
+strict = true
