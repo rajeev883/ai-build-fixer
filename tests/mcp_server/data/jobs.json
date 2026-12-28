@@ -1,0 +1,153 @@
+{
+    "jobs": [
+        {
+            "conclusion": "failure",
+            "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52233996492/job/161528024352",
+            "id": 161528024352,
+            "name": "Tests",
+            "steps": [
+                {
+                    "conclusion": "success",
+                    "name": "Set up job"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d"
+                },
+                {
+                    "conclusion": "failure",
+                    "name": "Run Tests"
+                },
+                {
+                    "conclusion": "skipped",
+                    "name": "Post Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Complete job"
+                }
+            ]
+        },
+        {
+            "conclusion": "success",
+            "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52233996492/job/161528024763",
+            "id": 161528024763,
+            "name": "Types",
+            "steps": [
+                {
+                    "conclusion": "success",
+                    "name": "Set up job"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Run Types"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Post Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Complete job"
+                }
+            ]
+        },
+        {
+            "conclusion": "success",
+            "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52233996492/job/161528024764",
+            "id": 161528024764,
+            "name": "Docker image",
+            "steps": [
+                {
+                    "conclusion": "success",
+                    "name": "Set up job"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Build the image"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Start the app"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Check that the app answers"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Show the app's log"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Complete job"
+                }
+            ]
+        },
+        {
+            "conclusion": "success",
+            "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52233996492/job/161528024900",
+            "id": 161528024900,
+            "name": "Lint",
+            "steps": [
+                {
+                    "conclusion": "success",
+                    "name": "Set up job"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Run Lint"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Post Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+                },
+                {
+                    "conclusion": "success",
+                    "name": "Complete job"
+                }
+            ]
+        }
+    ],
+    "total_count": 4
+}

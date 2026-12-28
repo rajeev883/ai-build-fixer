@@ -2,7 +2,7 @@
 
 An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safely, and opens a pull request for a person to approve.
 
-> **Status: stage 1 (MCP server).** The server has its first tool, `list_failed_runs`. The agent does not exist yet.
+> **Status: stage 1 (MCP server).** The server can list failed builds and read their logs. The agent does not exist yet.
 
 ## How it will work
 
@@ -59,8 +59,9 @@ The MCP server is the only way the agent reaches GitHub. It only reads.
 | Tool | What it does |
 | --- | --- |
 | `list_failed_runs` | Lists the GitHub Actions runs that ended in failure, newest first |
+| `get_run_logs` | Shows the end of the log of each failed job in one run, with the secrets removed |
 
-Every tool call goes through the same guards:
+These guards protect the tools:
 
 | Guard | What it does | Code |
 | --- | --- | --- |
@@ -68,6 +69,7 @@ Every tool call goes through the same guards:
 | Typed inputs | Refuses missing or wrong inputs | `server.py` |
 | Time limit | Stops a tool after 30 seconds, and one request to GitHub after 10 seconds without an answer | `server.py`, `github.py` |
 | Clear errors | Says what went wrong in simple words. The text of a crash is never shown to the model | `errors.py`, `github.py` |
+| Secret removal | Replaces secrets in a log with `[REMOVED]`. It finds known forms only, so it cannot promise to find every secret | `redact.py`, `logs.py` |
 | Audit log | Writes one line for every call, also for refused and failed calls, to `logs/audit.jsonl` | `audit.py` |
 
 The files are in `src/build_fixer/mcp_server/`, and their tests are in `tests/mcp_server/`.
@@ -109,7 +111,7 @@ The first run also creates a `.venv` folder with the right versions of the tools
 | Setting | Needed? | What it is |
 | --- | --- | --- |
 | `ALLOWED_REPOSITORIES` | Yes | Repositories the tools may read, as `owner/name`, separated by commas |
-| `GITHUB_TOKEN` | Not yet | Without it, `list_failed_runs` can read public repositories, with a low request limit. The next tools will need it |
+| `GITHUB_TOKEN` | Recommended | Read-only token. Without it, only public repositories work, with a low request limit |
 | `AUDIT_LOG_PATH` | No | Where the audit log goes. Empty means `logs/audit.jsonl` |
 
 Copy `.env.example` to `.env` and put the real values in `.env`. Git ignores `.env`, so it stays on your computer. Never put a real key in `.env.example`, in code or in a screenshot.

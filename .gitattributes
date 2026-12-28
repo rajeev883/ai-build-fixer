@@ -1,0 +1,2 @@
+# Keep real logs byte for byte, also on Windows
+*.log -text

@@ -1,0 +1,108 @@
+"""What remove_secrets() must do. No secret here is real.
+
+Each fake secret is built from two parts, so secret scanners do not mistake it for a real one.
+"""
+
+from pathlib import Path
+
+import pytest
+
+from build_fixer.mcp_server.redact import remove_secrets
+
+REAL_LOG = Path(__file__).parent / "data" / "tests_job.log"
+
+CLASSIC_TOKEN = "gh" + "p_" + "aB3" * 12
+FINE_GRAINED_TOKEN = "github" + "_pat_" + "11ABC_" + "xY9" * 20
+# The long form that GitHub Apps use since 2026. It has dots, dashes and underscores inside.
+APP_TOKEN = "gh" + "s_" + "12345_" + "eyJh" * 10 + "." + "eyJp-_" * 10 + "." + "c2ln" * 10
+AWS_KEY_ID = "AK" + "IA" + "ABCDEFGH23456723"
+
+
+# Step 1: GitHub tokens
+@pytest.mark.parametrize(
+    "token",
+    [
+        pytest.param(CLASSIC_TOKEN, id="classic"),
+        pytest.param(CLASSIC_TOKEN.replace("p_", "o_", 1), id="oauth"),
+        pytest.param(APP_TOKEN, id="app"),
+        pytest.param(FINE_GRAINED_TOKEN, id="fine-grained"),
+    ],
+)
+def test_1_removes_github_tokens(token: str) -> None:
+    assert remove_secrets(f"using {token} now") == "using [REMOVED] now"
+
+
+# Step 2: AWS access key IDs
+def test_2_removes_aws_key_ids() -> None:
+    assert remove_secrets(f"key {AWS_KEY_ID} found") == "key [REMOVED] found"
+
+
+# Step 3: "Bearer" and the value after it
+def test_3_removes_bearer_values() -> None:
+    line = "Authorization: Bearer " + "abc.DEF-123_xyz"
+
+    assert remove_secrets(line) == "Authorization: Bearer [REMOVED]"
+
+
+# Step 4: the password inside a web address
+def test_4_removes_the_password_in_an_address() -> None:
+    line = "postgresql://shop:" + "fake-pw-1" + "@db.example.com:5432/shop"
+
+    assert remove_secrets(line) == "postgresql://shop:[REMOVED]@db.example.com:5432/shop"
+
+
+# Step 5: values with a telling name. The name stays, because it can help to find the cause.
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("PASSWORD=" + "fake-pw-1", "PASSWORD=[REMOVED]"),
+        ("DB_PASSWORD=" + "fake-pw-1", "DB_PASSWORD=[REMOVED]"),
+        ("password: " + "fake-pw-1", "password: [REMOVED]"),
+        ("client_secret=" + "fake-pw-1", "client_secret=[REMOVED]"),
+        ("api_key=" + "fake-pw-1", "api_key=[REMOVED]"),
+        ("API-KEY: " + "fake-pw-1", "API-KEY: [REMOVED]"),
+        ("access_token=" + "fake-pw-1", "access_token=[REMOVED]"),
+        ("PASSWORD=" + "fake-pw-1" + " DEBUG=true", "PASSWORD=[REMOVED] DEBUG=true"),
+    ],
+)
+def test_5_removes_values_with_a_telling_name(line: str, expected: str) -> None:
+    assert remove_secrets(line) == expected
+
+
+# Step 6: private keys, which have many lines
+def test_6_removes_private_keys() -> None:
+    begin = "-----BEGIN RSA " + "PRIVATE KEY-----"
+    end = "-----END RSA " + "PRIVATE KEY-----"
+    text = f"before\n{begin}\nMIIabc\ndef+/=\n{end}\nbetween\n{begin}\nMIIxyz\n{end}\nafter"
+
+    assert remove_secrets(text) == "before\n[REMOVED]\nbetween\n[REMOVED]\nafter"
+
+
+def test_removes_every_secret_in_a_text() -> None:
+    text = f"{CLASSIC_TOKEN}\n{AWS_KEY_ID}\n{CLASSIC_TOKEN}"
+
+    assert remove_secrets(text) == "[REMOVED]\n[REMOVED]\n[REMOVED]"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "",
+        "FAILED tests/test_login.py::test_password_is_required - assert 401 == 200",
+        "KeyError: 'token'",
+        "HEAD is now at c43c2710557dcdadf3a95e0b3459bf72c189bccf",
+        "Downloading https://files.example.com:443/packages/shop.whl",
+    ],
+)
+def test_keeps_text_without_secrets(line: str) -> None:
+    assert remove_secrets(line) == line
+
+
+def test_keeps_a_real_log() -> None:
+    """GitHub already hid two tokens in this log as ***. Those two lines may change."""
+    before = REAL_LOG.read_text(encoding="utf-8").splitlines()
+    after = remove_secrets("\n".join(before)).splitlines()
+
+    assert len(after) == len(before)
+    changed = [old for old, new in zip(before, after, strict=True) if old != new]
+    assert [line for line in changed if "***" not in line] == []
