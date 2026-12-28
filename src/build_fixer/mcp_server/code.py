@@ -97,10 +97,14 @@ def replace_file(archive: bytes, path: str, text: str) -> bytes:
         for member in old:
             file = old.extractfile(member) if member.isfile() else None
             if file is not None and member.name.partition("/")[2] == path:
+                original = file.read()
                 content = text.encode()
-                # read_file does not show the line break at the end, so put it back.
-                if file.read().endswith(b"\n") and not content.endswith(b"\n"):
+                # read_file does not show the line break at the end or the line ends of Windows,
+                # so put them back. Otherwise the fix would change more than it says.
+                if original.endswith(b"\n") and not content.endswith(b"\n"):
                     content += b"\n"
+                if b"\r\n" in original:
+                    content = content.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
                 member.size = len(content)
                 file = io.BytesIO(content)
                 was_replaced = True

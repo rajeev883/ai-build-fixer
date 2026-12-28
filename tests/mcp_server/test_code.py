@@ -46,6 +46,14 @@ def test_replaces_one_file_and_keeps_the_others() -> None:
     assert read_archive(changed) == files | {"src/a.py": "new \u20b9\n".encode()}
 
 
+def test_keeps_the_line_ends_of_windows() -> None:
+    archive = make_archive({"a.py": b"one\r\ntwo\r\n"})
+
+    changed = replace_file(archive, "a.py", "one\nthree")
+
+    assert read_archive(changed) == {"a.py": b"one\r\nthree\r\n"}
+
+
 def test_does_not_add_a_new_file() -> None:
     with pytest.raises(GitHubError, match="not in the repository"):
         replace_file(make_archive({"a.py": b"old\n"}), "../a.py", "new")
