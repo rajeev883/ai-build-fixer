@@ -1,0 +1,70 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The checks only need to read the code.
+permissions:
+  contents: read
+
+# A new push to a pull request stops the older run. Runs on main always finish.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Actions are pinned to a full commit ID, because a version tag can be moved to other code.
+jobs:
+  python:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      # Show every problem at once instead of stopping at the first one.
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint
+            command: uv run --locked ruff check --output-format=github && uv run --locked ruff format --check
+          - name: Types
+            command: uv run --locked mypy
+          - name: Tests
+            command: uv run --locked pytest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          require-checksums: true
+          python-version: "3.13"
+          enable-cache: true
+      - name: Run ${{ matrix.name }}
+        run: ${{ matrix.command }}
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Full history: a secret that was committed and deleted later is still public.
+          fetch-depth: 0
+      - name: Install Gitleaks
+        working-directory: ${{ runner.temp }}
+        run: |
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL --retry 3 -o "$file" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${file}"
+          echo "${GITLEAKS_SHA256}  ${file}" | sha256sum --check
+          tar -xzf "$file" gitleaks
+      - name: Scan every commit
+        # --redact hides the secret itself in this public log.
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose .'

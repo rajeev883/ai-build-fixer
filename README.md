@@ -2,7 +2,7 @@
 
 An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safely, and opens a pull request for a person to approve.
 
-> **Status: stage 0 (setup).** The agent does not exist yet. This repository holds only the folder structure and the documents.
+> **Status: stage 0 (setup).** The agent does not exist yet. This repository holds the folder structure, the documents and the automatic checks.
 
 ## How it will work
 
@@ -51,6 +51,28 @@ These rules are the design. Each one will be linked to its code and tests as it 
 - [ ] 6. Monitoring, cost tracking and a security check
 - [ ] 7. Terraform, Kubernetes and a short AWS demo
 - [ ] 8. Final README, architecture diagram, demo video
+
+## Automatic checks
+
+GitHub runs four checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/checks.yml`.
+
+| Check | Tool | What it looks for |
+| --- | --- | --- |
+| Lint | Ruff | Common mistakes, risky code and untidy formatting |
+| Types | mypy | Values of the wrong type, such as text where a number is needed |
+| Tests | pytest | Code that does not do what the tests expect |
+| Secret scan | Gitleaks | Keys and passwords in any commit, old ones included |
+
+You do not need to run them on your own computer. If you want to, install [uv](https://docs.astral.sh/uv/) once with `python -m pip install uv`, then run these in the project folder:
+
+```
+python -m uv run ruff check
+python -m uv run ruff format
+python -m uv run mypy
+python -m uv run pytest
+```
+
+The first run also creates a `.venv` folder with the right versions of the tools. `ruff format` tidies the files for you. The secret scan runs only on GitHub.
 
 ## Settings and secrets
 
