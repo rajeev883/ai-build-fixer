@@ -1,0 +1,44 @@
+name: Windows debug
+on:
+  push:
+    branches: [claude/project-thread-6vps9g]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.13", "3.15"]
+    env:
+      ALLOWED_REPOSITORIES: rajeev883/build-fixer-sample-app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          require-checksums: true
+          python-version: ${{ matrix.python }}
+      - run: uv run --locked python -VV
+      - name: Server alone
+        if: always()
+        shell: bash
+        run: uv run --locked python -m build_fixer.mcp_server < /dev/null; echo "exit $?"
+      - name: Live check
+        if: always()
+        shell: bash
+        run: uv run --locked python scripts/live_check.py; echo "exit $?"
+      - name: Live check with a real console
+        if: always()
+        shell: pwsh
+        run: |
+          $p = Start-Process -PassThru -Wait -FilePath .venv\Scripts\python.exe -ArgumentList 'scripts\console_probe.py'
+          "exit $($p.ExitCode)"
+          Get-Content probe.txt
+      - name: Tests
+        if: always()
+        run: uv run --locked pytest -q
