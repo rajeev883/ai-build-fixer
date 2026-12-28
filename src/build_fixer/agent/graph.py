@@ -1,10 +1,11 @@
-"""The agent: a LangGraph graph that finds the cause of one failed build.
+"""The agent: a LangGraph graph that finds the cause of one failed build and writes a fix.
 
     collect -> investigate <-> look_up
                     |
-                 explain <-> check -> end
+                 explain <-> check -> open_file -> write_fix <-> check_fix -> end
 
-Only "investigate" and "explain" ask the model. The other steps are normal code.
+Only "investigate", "explain" and "write_fix" ask the model. The other steps are normal code.
+After "check" and "open_file", the agent can also stop without a fix.
 """
 
 from dataclasses import dataclass
@@ -22,17 +23,28 @@ from langgraph.graph import END, START, StateGraph
 
 from build_fixer.agent.budget import Budget
 from build_fixer.agent.config import AgentConfig
-from build_fixer.agent.errors import AgentError, BadAnswerError, ToolFailedError
-from build_fixer.agent.explanation import Explanation, find_line, find_problems
+from build_fixer.agent.errors import (
+    AgentError,
+    BadAnswerError,
+    LimitReachedError,
+    ModelError,
+    ProtectedFileError,
+    ToolFailedError,
+)
+from build_fixer.agent.explanation import Explanation, Kind, find_line, find_problems
+from build_fixer.agent.fix import Fix, apply_fix
 from build_fixer.agent.limits import Usage
 from build_fixer.agent.prompts import (
     EXPLAIN,
+    FIX,
     INVESTIGATE,
     all_facts,
     build_facts,
+    fix_facts,
     mark,
     new_boundary,
 )
+from build_fixer.agent.protected import check_protected_file
 from build_fixer.agent.reading import shorten_end, show_changes, show_logs, show_lookup
 from build_fixer.agent.tools import BuildTools
 
@@ -40,6 +52,7 @@ LOOKUP_TOOLS = ("read_file", "search_code")
 MAX_LOOKUP_ROUNDS = 3
 MAX_LOOKUPS_IN_ONE_ROUND = 3
 MAX_EXPLAIN_TRIES = 2
+MAX_FIX_TRIES = 2
 
 
 @dataclass(frozen=True)
@@ -54,6 +67,11 @@ class Report:
     # The real lines of the log, and not the model's copy of them.
     log_lines: list[str]
     problems: list[str]
+    # A fix that passed our checks. Nobody has run the tests with it yet.
+    fix: Fix | None
+    diff: str
+    # Why there is no fix. Empty if there is one, or if no cause was found.
+    no_fix_reasons: list[str]
     usage: Usage
 
 
@@ -71,12 +89,22 @@ class State(TypedDict):
     tries: int
     explanation: Explanation | None
     problems: list[str]
+    file_text: str
+    fix_tries: int
+    fix: Fix | None
+    diff: str
+    no_fix_reasons: list[str]
+    # True if another try to write a fix is useless.
+    no_fix_is_final: bool
 
 
 async def explain_build(
     config: AgentConfig, model: BaseChatModel, tools: BuildTools, run_id: int | None = None
 ) -> Report:
-    """Explain one failed build. Without a run_id, it takes the newest one."""
+    """Explain one failed build and write a fix if possible. It changes nothing.
+
+    Without a run_id, it takes the newest failed build.
+    """
     budget = Budget(config.limits, config.price)
     start = State(
         run_id=run_id,
@@ -91,6 +119,12 @@ async def explain_build(
         tries=0,
         explanation=None,
         problems=[],
+        file_text="",
+        fix_tries=0,
+        fix=None,
+        diff="",
+        no_fix_reasons=[],
+        no_fix_is_final=False,
     )
     end = await _build_graph(_Steps(config, model, tools, budget)).ainvoke(start)
     explanation: Explanation | None = None if end["problems"] else end["explanation"]
@@ -102,6 +136,9 @@ async def explain_build(
         explanation=explanation,
         log_lines=[line for quote in quotes if (line := find_line(quote, end["log"]))],
         problems=end["problems"],
+        fix=None if end["no_fix_reasons"] else end["fix"],
+        diff="" if end["no_fix_reasons"] else end["diff"],
+        no_fix_reasons=end["no_fix_reasons"],
         usage=budget.usage,
     )
 
@@ -113,12 +150,18 @@ def _build_graph(steps: "_Steps") -> Any:
     graph.add_node("look_up", steps.look_up)
     graph.add_node("explain", steps.explain)
     graph.add_node("check", steps.check)
+    graph.add_node("open_file", steps.open_file)
+    graph.add_node("write_fix", steps.write_fix)
+    graph.add_node("check_fix", steps.check_fix)
     graph.add_edge(START, "collect")
     graph.add_edge("collect", "investigate")
     graph.add_conditional_edges("investigate", _after_investigate, ["look_up", "explain"])
     graph.add_conditional_edges("look_up", _after_look_up, ["investigate", "explain"])
     graph.add_edge("explain", "check")
-    graph.add_conditional_edges("check", _after_check, ["explain", END])
+    graph.add_conditional_edges("check", _after_check, ["explain", "open_file", END])
+    graph.add_conditional_edges("open_file", _after_open_file, ["write_fix", END])
+    graph.add_conditional_edges("write_fix", _after_write_fix, ["check_fix", END])
+    graph.add_conditional_edges("check_fix", _after_check_fix, ["write_fix", END])
     return graph.compile()
 
 
@@ -133,7 +176,22 @@ def _after_look_up(state: State) -> Literal["investigate", "explain"]:
 
 
 def _after_check(state: State) -> str:
-    return "explain" if state["problems"] and state["tries"] < MAX_EXPLAIN_TRIES else END
+    if state["problems"]:
+        return "explain" if state["tries"] < MAX_EXPLAIN_TRIES else END
+    explanation = state["explanation"]
+    return "open_file" if explanation is not None and explanation.is_sure else END
+
+
+def _after_open_file(state: State) -> str:
+    return END if state["no_fix_reasons"] else "write_fix"
+
+
+def _after_write_fix(state: State) -> str:
+    return END if state["no_fix_is_final"] else "check_fix"
+
+
+def _after_check_fix(state: State) -> str:
+    return "write_fix" if state["no_fix_reasons"] and state["fix_tries"] < MAX_FIX_TRIES else END
 
 
 class _Steps:
@@ -143,6 +201,7 @@ class _Steps:
         self, config: AgentConfig, model: BaseChatModel, tools: BuildTools, budget: Budget
     ) -> None:
         self._reading = config.reading
+        self._fix_limits = config.fix
         self._model = model
         self._tools = tools
         self._budget = budget
@@ -248,7 +307,78 @@ class _Steps:
         seen = "\n".join([state["facts"], *state["findings"]])
         return {"problems": find_problems(explanation, log=state["log"], seen=seen)}
 
+    async def open_file(self, state: State) -> dict[str, Any]:
+        """Decide with normal code if the agent may fix this, and read the file."""
+        explanation = _sure(state)
+        path = explanation.file
+        if explanation.kind == Kind.FLAKY_TEST:
+            return _no_fix("A test that only sometimes fails needs a person.")
+        if path is None:
+            return _no_fix("The agent does not know which file has the mistake.")
+        try:
+            check_protected_file(path)
+        except ProtectedFileError as error:
+            return _no_fix(f"The agent must not change this file. {error}")
+        if not path.endswith(".py"):
+            return _no_fix("The agent can fix only Python files.")
+        try:
+            file = await self._tools.call(
+                "read_file", path=path, max_lines=1000, **self._fixed(state)
+            )
+        except ToolFailedError as error:
+            return _no_fix(str(error))
+        if file["is_cut"] or len(file["text"]) > self._fix_limits.max_file_characters:
+            return _no_fix(f"{path} is too long for the agent.")
+        return {"file_text": file["text"]}
+
+    async def write_fix(self, state: State) -> dict[str, Any]:
+        """Ask for the smallest change in the file that has the mistake."""
+        explanation = _sure(state)
+        prompt = [
+            SystemMessage(FIX),
+            HumanMessage(
+                fix_facts(
+                    state["facts"],
+                    cause=explanation.cause,
+                    path=explanation.file or "",
+                    text=state["file_text"],
+                    problems=state["no_fix_reasons"],
+                    boundary=state["boundary"],
+                )
+            ),
+        ]
+        tries = {"fix_tries": state["fix_tries"] + 1}
+        try:
+            fix = await self._budget.ask_for(Fix, self._model, prompt)
+        except BadAnswerError:
+            return tries | {"fix": None}
+        except (LimitReachedError, ModelError) as error:
+            # The cause is already known, and the person should still get it.
+            return tries | _no_fix(str(error))
+        if not fix.can_fix:
+            return tries | _no_fix(f"The model sees no fix in this file. {fix.summary}")
+        return tries | {"fix": fix}
+
+    async def check_fix(self, state: State) -> dict[str, Any]:
+        """Check the fix with normal code. This does not show that it works."""
+        fix = state["fix"]
+        if fix is None:
+            return {"no_fix_reasons": ["The fix did not have the right form."]}
+        path = _sure(state).file or ""
+        applied = apply_fix(fix, path=path, text=state["file_text"], limits=self._fix_limits)
+        return {"diff": applied.diff, "no_fix_reasons": applied.problems}
+
     @staticmethod
     def _fixed(state: State) -> dict[str, Any]:
         # The code must be the code that failed, not the newest code.
         return {"ref": state["run"]["commit_sha"]}
+
+
+def _sure(state: State) -> Explanation:
+    explanation = state["explanation"]
+    assert explanation is not None  # noqa: S101 - _after_check has checked it
+    return explanation
+
+
+def _no_fix(reason: str) -> dict[str, Any]:
+    return {"no_fix_reasons": [reason], "no_fix_is_final": True}

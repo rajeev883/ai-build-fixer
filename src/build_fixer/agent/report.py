@@ -20,6 +20,12 @@ def write_report(report: Report) -> str:
     if report.log_lines:
         lines += ["", "Lines in the log:"]
         lines += [f"  | {line}" for line in report.log_lines]
+    if report.fix is not None:
+        lines += ["", "Suggested fix, NOT TESTED yet:", report.fix.summary, ""]
+        lines += [f"  {line.expandtabs(4)}" for line in report.diff.split("\n")]
+    elif report.no_fix_reasons:
+        lines += ["", "No fix:"]
+        lines += [f"  - {reason}" for reason in report.no_fix_reasons]
     lines += [
         "",
         "A person must check this. The lines are really in the log, but the cause can be wrong."

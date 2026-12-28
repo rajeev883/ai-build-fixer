@@ -284,6 +284,40 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 
 **Other option:** build the image at the first tool call. That saves one step, but the first call would be slow and could fail for a confusing reason.
 
+### 26. The model writes pieces of text, and code makes the change
+
+**Date:** 2026-12-28
+
+**Choice:** the model gives the old text and the new text. Our code checks that the old text is in the file exactly once, replaces it in memory and makes the diff.
+
+**Why:** models often count lines wrong when they write a diff themselves. If the model wrote the whole file again, it could change other lines without saying so. With pieces of text, nothing else can change.
+
+**Other option:** let the model write a diff. That is the usual form for programmers, but one wrong line number makes it useless.
+
+### 27. Small fixes in one Python file
+
+**Date:** 2026-12-28
+
+**Choice:** the agent changes only the file that the cause names, only if it is a Python file, and at most 20 lines.
+
+**Why:** a person can check a small change in a minute. Our sandbox can test Python code, and it cannot test a Dockerfile.
+
+**Good to know:** some mistakes need changes in two files. The agent then explains the cause and gives no fix. Stage 5 shows how often that happens.
+
+**Other option:** allow any number of files. More builds could be fixed, but large changes are harder to check and more often wrong.
+
+### 28. Protected files are a rule in code
+
+**Date:** 2026-12-28
+
+**Choice:** `check_protected_file()` refuses tests, everything in `.github/`, files that decide what is checked, and files that hold secrets. It runs before the model is asked for a fix.
+
+**Why:** the easiest way to a green build is to weaken a test. A prompt can ask the model not to do it, but only code can make sure.
+
+**Good to know:** `pyproject.toml` is protected too, because it can switch off tests. It also lists the packages, so the agent cannot fix a dependency problem. We will look at this again in stage 5.
+
+**Other option:** show such a change to a person and ask. That fits later, when a person approves each pull request.
+
 ## Still open
 
 ### Do we need Redis?

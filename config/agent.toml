@@ -31,3 +31,9 @@ max_log_characters = 6000
 max_changes_characters = 3000
 # For everything the model looks up by itself in one build.
 max_lookup_characters = 6000
+
+[fix]
+# A fix that changes more lines is refused. A person should write such a fix.
+max_changed_lines = 20
+# The model sees the whole file that it changes. A longer file is not fixed.
+max_file_characters = 8000

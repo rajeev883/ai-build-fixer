@@ -39,11 +39,17 @@ class Reading(Section):
     max_lookup_characters: int = Field(gt=0)
 
 
+class FixLimits(Section):
+    max_changed_lines: int = Field(gt=0)
+    max_file_characters: int = Field(gt=0)
+
+
 class AgentConfig(Section):
     model: ModelConfig
     price: Price
     limits: Limits
     reading: Reading
+    fix: FixLimits
 
 
 def load_config(path: Path = DEFAULT_CONFIG_PATH) -> AgentConfig:

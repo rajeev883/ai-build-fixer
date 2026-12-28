@@ -27,6 +27,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `config/sandbox.toml`: the limits of the sandbox and the command that it runs.
 - `python -m build_fixer.sandbox`, which sets up the sandbox, and `scripts/live_check.py --sandbox`, which tries it on the real sample app.
 - A sixth automatic check, which attacks the sandbox in real Docker containers.
+- The agent suggests a fix: a small change in one Python file, checked by normal code. It is not tested in the sandbox yet.
+- Protected files, which the agent may never change: tests, workflow files, settings for the checks and files that hold secrets.
 
 ### Fixed
 

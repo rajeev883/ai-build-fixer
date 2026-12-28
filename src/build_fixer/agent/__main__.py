@@ -1,4 +1,4 @@
-"""Explain a failed build: python -m build_fixer.agent"""
+"""Explain a failed build and suggest a fix: python -m build_fixer.agent"""
 
 import argparse
 import logging
@@ -26,7 +26,7 @@ async def explain(config: AgentConfig, repository: str, run_id: int | None) -> R
 def read_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="python -m build_fixer.agent",
-        description="Explain why a GitHub Actions build failed. It only reads.",
+        description="Explain why a build failed and suggest a fix. It changes nothing.",
     )
     parser.add_argument(
         "run_id",

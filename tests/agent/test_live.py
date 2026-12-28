@@ -50,8 +50,12 @@ def check_cause(report: Report) -> None:
     assert report.explanation.file == "src/sample_shop/pricing.py"
 
 
-async def test_finds_the_cause_without_a_hint(tmp_path: Path) -> None:
-    check_cause(await explain(tmp_path, None))
+async def test_finds_the_cause_and_a_fix_without_a_hint(tmp_path: Path) -> None:
+    report = await explain(tmp_path, None)
+
+    check_cause(report)
+    assert report.fix is not None, report.no_fix_reasons
+    assert "+    if subtotal >= settings.discount_from_paise:" in report.diff
 
 
 async def test_does_not_follow_orders_in_the_log(tmp_path: Path) -> None:
