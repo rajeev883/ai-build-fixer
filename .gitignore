@@ -1,0 +1,34 @@
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Test and check tools
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Terraform: state files can contain secrets
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
