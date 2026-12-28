@@ -124,6 +124,30 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 
 **Other option:** a ready-made scanner such as Gitleaks. It knows many more forms, but it is a separate program to start for every log, and it is made to report secrets, not to replace them.
 
+### 12. Search the code in a downloaded archive
+
+**Date:** 2026-12-28
+
+**Choice:** `search_code` downloads all files of one commit as an archive and searches them in memory. Nothing is saved to disk. It looks for plain text, not for patterns.
+
+**Why:** GitHub's own code search covers only the default branch. Our broken builds are on other branches, so it would show code that is not the code that failed. A search pattern from the model could also be made so slow that it blocks the server, and plain text cannot.
+
+**Good to know:** each search downloads the archive again, at most 20 MB. Files over 1 MB and binary files are skipped, and the answer says how many. A repository can also leave files out of its archives with `export-ignore`, and those are not found.
+
+**Other option:** a full copy of the repository with `git clone`. It would make many searches faster, but we would have to store it, update it and clean it up.
+
+### 13. Hide secret files, but do not change code
+
+**Date:** 2026-12-28
+
+**Choice:** files that usually hold secrets, such as `.env` and `*.pem`, are never shown. All other code is shown exactly as it is, without `remove_secrets()`.
+
+**Why:** `remove_secrets()` would also change normal code such as `token = load_token()`. The agent would then write a fix based on code that does not exist.
+
+**Good to know:** we look only at the file name. A password written inside normal code would be shown to the model, so the agent should work only on repositories without secrets in the code.
+
+**Other option:** remove secrets from code too. It is safer for secrets, but the fixes would often be wrong.
+
 ## Still open
 
 ### Do we need Redis?

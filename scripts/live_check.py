@@ -1,0 +1,78 @@
+"""Try every tool of the MCP server on the real GitHub.
+
+Run it in the project folder, after you fill in .env:
+
+    python -m uv run --env-file .env python scripts/live_check.py
+
+It uses the first repository in ALLOWED_REPOSITORIES, which needs at least one failed run.
+It only reads. The normal tests do not need it: they use a fake GitHub.
+"""
+
+import os
+import sys
+from typing import Any
+
+import anyio
+from mcp import Client, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from mcp.types import TextContent
+
+from build_fixer.mcp_server.settings import SettingsError, load_settings
+
+
+async def call(client: Client, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    result = await client.call_tool(tool, arguments)
+    if result.is_error or result.structured_content is None:
+        text = " ".join(part.text for part in result.content if isinstance(part, TextContent))
+        sys.exit(f"FAILED  {tool}: {text}")
+    answer: dict[str, Any] = result.structured_content
+    return answer
+
+
+async def check(repository: str) -> None:
+    # The server runs as a separate program, exactly as an MCP client would start it.
+    server = StdioServerParameters(
+        command=sys.executable, args=["-m", "build_fixer.mcp_server"], env=dict(os.environ)
+    )
+    async with Client(stdio_client(server)) as client:
+        base = {"repository": repository}
+
+        found = await call(client, "list_failed_runs", base)
+        if not found["runs"]:
+            sys.exit(f"FAILED  list_failed_runs: {repository} has no failed runs to read.")
+        run = found["runs"][0]
+        print(f"OK  list_failed_runs: {found['total_failed']} failed, newest: {run['title']}")
+
+        logs = await call(client, "get_run_logs", base | {"run_id": run["run_id"]})
+        for job in logs["failed_jobs"]:
+            print(f"OK  get_run_logs: job {job['name']}, {job['total_lines']} lines")
+
+        at_commit = base | {"ref": run["commit_sha"]}
+        folder = await call(client, "read_file", at_commit | {"path": ""})
+        print(f"OK  read_file: {folder['total_lines']} files and folders at the top")
+
+        search = await call(client, "search_code", at_commit | {"text": "import"})
+        print(f"OK  search_code: {search['total_matches']} lines contain 'import'")
+
+        recent = await call(client, "get_recent_changes", at_commit | {"limit": 1})
+        paths = [file["path"] for file in recent["changes"][0]["files"]]
+        print(f"OK  get_recent_changes: last commit changed {', '.join(paths)}")
+
+        refused = await client.call_tool("list_failed_runs", {"repository": "octocat/hello-world"})
+        if not refused.is_error:
+            sys.exit("FAILED  A repository outside the allowed list was not refused.")
+        print("OK  A repository outside the allowed list was refused")
+
+
+def main() -> None:
+    try:
+        settings = load_settings(os.environ)
+    except SettingsError as error:
+        sys.exit(f"Settings problem: {error}")
+    print(f"Token: {'found' if settings.github_token else 'not set'}")
+    anyio.run(check, settings.allowed_repositories[0])
+    print("All tools work.")
+
+
+if __name__ == "__main__":
+    main()

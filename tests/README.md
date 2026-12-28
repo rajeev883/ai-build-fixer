@@ -4,4 +4,4 @@ Automatic tests for the code in `src/build_fixer/`. GitHub runs them on every pu
 
 `test_project_setup.py` checks the project itself: every part can be imported, and `.env.example` contains no values.
 
-`mcp_server/` tests the MCP server. The tests call the tools through a real MCP client, and only GitHub is replaced by a fake, so they need no internet and no token. `mcp_server/data/` holds selected fields of a real answer from GitHub.
+`mcp_server/` tests the MCP server. The tests call the tools through a real MCP client, and only GitHub is replaced by a fake, so they need no internet and no token. `mcp_server/data/` holds selected fields of a real answer from GitHub. `mcp_server/harness.py` holds the parts that these tests share.

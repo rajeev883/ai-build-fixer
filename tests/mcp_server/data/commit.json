@@ -1,0 +1,18 @@
+{
+    "commit": {
+        "committer": {
+            "date": "2026-12-28T05:45:03Z"
+        },
+        "message": "Change when the discount starts\n\nBroken on purpose. Do not merge.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01FrqzkLeDLPBWifUmkLQUeA"
+    },
+    "files": [
+        {
+            "additions": 1,
+            "deletions": 1,
+            "filename": "src/sample_shop/pricing.py",
+            "patch": "@@ -21,7 +21,7 @@ def make_quote(unit_price_paise: int, quantity: int, settings: Settings) -> Quot\n     \"\"\"Take off the discount first, then add tax to what is left.\"\"\"\n     subtotal = unit_price_paise * quantity\n     discount = 0\n-    if subtotal >= settings.discount_from_paise:\n+    if subtotal > settings.discount_from_paise:\n         discount = percent_of(subtotal, settings.discount_percent)\n     tax = percent_of(subtotal - discount, settings.tax_percent)\n     return Quote(",
+            "status": "modified"
+        }
+    ],
+    "sha": "c43c2710557dcdadf3a95e0b3459bf72c189bccf"
+}

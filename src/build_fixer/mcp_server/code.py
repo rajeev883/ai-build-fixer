@@ -1,0 +1,117 @@
+"""Works on code that GitHub sent us: checks paths, searches an archive, shortens text.
+
+Nothing is written to disk and nothing is run.
+"""
+
+import io
+import tarfile
+import zlib
+from dataclasses import dataclass, field
+from pathlib import PurePosixPath
+from urllib.parse import quote
+
+from build_fixer.mcp_server.errors import GitHubError, SecretFileError, UnsafePathError
+
+MAX_FILE_BYTES = 1_000_000
+# A small archive can unpack to something huge, so the unpacked size has its own limit.
+MAX_UNPACKED_BYTES = 200_000_000
+MAX_LINE_CHARACTERS = 300
+
+_SECRET_NAMES = {
+    ".env",
+    ".netrc",
+    ".npmrc",
+    ".pypirc",
+    "id_rsa",
+    "id_dsa",
+    "id_ecdsa",
+    "id_ed25519",
+}
+_SECRET_ENDINGS = {".pem", ".key", ".p12", ".pfx", ".tfvars", ".tfstate"}
+_HARMLESS_ENDINGS = {".example", ".sample", ".template"}
+
+
+def holds_secrets(path: str) -> bool:
+    """True for files that usually hold secrets. It looks only at the name of the file."""
+    name = PurePosixPath(path.lower())
+    if name.suffix in _HARMLESS_ENDINGS:
+        return False
+    return (
+        name.name in _SECRET_NAMES
+        or name.name.startswith(".env.")
+        or name.suffix in _SECRET_ENDINGS
+    )
+
+
+def refuse_secret_file(path: str) -> None:
+    if holds_secrets(path):
+        raise SecretFileError("This kind of file usually holds secrets, so it is not shown.")
+
+
+def to_url_path(text: str) -> str:
+    """Make a file path or branch name safe to use inside a web address.
+
+    ".." could climb out of the allowed repository, and "?" could change the request.
+    """
+    parts = text.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        raise UnsafePathError(
+            "Write the path or ref from the top of the repository, such as src/app.py, "
+            "with no '..' and no '/' at the start or end."
+        )
+    return "/".join(quote(part, safe="") for part in parts)
+
+
+@dataclass
+class SearchResult:
+    total_matches: int = 0
+    skipped_files: int = 0
+    # Path, line number and text of each line
+    matches: list[tuple[str, int, str]] = field(default_factory=list)
+
+
+def search_archive(archive: bytes, text: str, *, limit: int) -> SearchResult:
+    """Find the lines that contain the text. Upper and lower case do not matter."""
+    result = SearchResult()
+    wanted = text.casefold()
+    unpacked_bytes = 0
+    try:
+        with tarfile.open(fileobj=io.BytesIO(archive), mode="r|gz") as tar:
+            for member in tar:
+                unpacked_bytes += member.size
+                if unpacked_bytes > MAX_UNPACKED_BYTES:
+                    raise GitHubError("The repository is too large to search.")
+                if not member.isfile():
+                    continue
+                # GitHub puts everything in one folder named after the repository and commit.
+                path = member.name.partition("/")[2]
+                file = tar.extractfile(member)
+                if file is None or member.size > MAX_FILE_BYTES or holds_secrets(path):
+                    result.skipped_files += 1
+                    continue
+                content = file.read()
+                if b"\0" in content:
+                    result.skipped_files += 1
+                    continue
+                _search_file(result, path, content, wanted, limit)
+    except (tarfile.TarError, EOFError, OSError, zlib.error) as error:
+        raise GitHubError("GitHub sent an archive that cannot be read.") from error
+    return result
+
+
+def _search_file(result: SearchResult, path: str, content: bytes, wanted: str, limit: int) -> None:
+    for number, line in enumerate(split_lines(content.decode("utf-8", errors="replace")), start=1):
+        if wanted in line.casefold():
+            result.total_matches += 1
+            if len(result.matches) < limit:
+                result.matches.append((path, number, shorten(line.rstrip(), MAX_LINE_CHARACTERS)))
+
+
+def split_lines(text: str) -> list[str]:
+    """Split like an editor does, so that the line numbers match."""
+    lines = text.replace("\r\n", "\n").split("\n")
+    return lines[:-1] if lines[-1] == "" else lines
+
+
+def shorten(text: str, length: int) -> str:
+    return text if len(text) <= length else text[:length] + "... (cut)"
