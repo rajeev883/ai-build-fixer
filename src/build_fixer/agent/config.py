@@ -38,10 +38,17 @@ class Limits(_Section):
     max_cost_usd: Dollars = Field(gt=0)
 
 
+class Reading(_Section):
+    max_log_characters: int = Field(gt=0)
+    max_changes_characters: int = Field(gt=0)
+    max_lookup_characters: int = Field(gt=0)
+
+
 class AgentConfig(_Section):
     model: ModelConfig
     price: Price
     limits: Limits
+    reading: Reading
 
 
 def load_config(path: Path = DEFAULT_CONFIG_PATH) -> AgentConfig:

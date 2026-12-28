@@ -172,6 +172,52 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 
 **Other option:** estimate the tokens before each call. It would never go over, but the estimate needs one more package and is different for every model.
 
+### 16. A LangGraph graph with fixed steps
+
+**Date:** 2026-12-28
+
+**Choice:** the agent always goes through the same steps: collect, investigate, explain, check. The model decides only what code to look at and what the cause is.
+
+**Why:** every build needs the log and the last changes, so code gets them without asking the model. That saves calls, and fixed steps are easier to test and to explain. Stage 3 can add steps for the fix to the same graph.
+
+**Good to know:** the explanation is a separate question, because Groq does not allow tools and a strict form in the same call.
+
+**Other option:** a free agent that chooses every step itself. It is less code and more flexible, but it uses more calls and can skip a step.
+
+### 17. Normal code checks the proof
+
+**Date:** 2026-12-28
+
+**Choice:** the model must copy lines from the log. Our code looks for each line in the log, and checks that the named file was really seen. After two wrong tries, the agent gives no cause.
+
+**Why:** a model can invent lines that look real. Comparing text finds that every time and costs nothing.
+
+**Good to know:** a real line does not prove that the cause is right. Stage 5 measures how often it is.
+
+**Other option:** ask a second model to judge the answer. It could also judge the cause, but it costs more calls and can be wrong too.
+
+### 18. Our own small connection to the MCP server
+
+**Date:** 2026-12-28
+
+**Choice:** `tools.py` connects the agent to our MCP server with the official MCP client. The model sees only `read_file` and `search_code`, without the inputs for the repository and the commit.
+
+**Why:** the ready-made `langchain-mcp-adapters` does not support version 2 of the MCP SDK yet. Our own connection can also hide inputs, so a trick in a log cannot send the agent to another repository.
+
+**Other option:** wait for the adapter, or go back to version 1 of the SDK.
+
+### 19. Show the model only the failed step
+
+**Date:** 2026-12-28
+
+**Choice:** the model sees the step with the last error, at most 6,000 characters, and at most 3,000 characters of changes.
+
+**Why:** Groq's free plan allows 8,000 tokens a minute. In our sample log, most lines only prepare the computer.
+
+**Good to know:** if the real cause is in an earlier step, or far above the end of a long step, the model does not see it. It should then say that it is not sure. Stage 5 shows if this happens often.
+
+**Other option:** send the whole log. Nothing would be missing, but long logs would not fit into the free plan.
+
 ## Still open
 
 ### Do we need Redis?

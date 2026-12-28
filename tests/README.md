@@ -6,4 +6,4 @@ Automatic tests for the code in `src/build_fixer/`. GitHub runs them on every pu
 
 `mcp_server/` tests the MCP server. The tests call the tools through a real MCP client, and only GitHub is replaced by a fake, so they need no internet and no token. `mcp_server/data/` holds selected fields of a real answer from GitHub. `mcp_server/harness.py` holds the parts that these tests share.
 
-`agent/` tests the agent. Only the internet is replaced by a fake, so the tests need no Groq key and cost nothing.
+`agent/` tests the agent. Only the internet is replaced by a fake, so the tests need no Groq key and cost nothing. The fake model gives answers that we wrote, so these tests prove that the steps work, and not that a real model finds the cause. `agent/test_graph.py` runs the whole agent on the saved log of our broken build.

@@ -1,7 +1,8 @@
 """Shared by the tool tests: the real MCP server and client, with a fake GitHub."""
 
 import json
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -38,7 +39,8 @@ class Harness:
         await anyio.sleep(self.delay_seconds)
         return self.answer(request)
 
-    async def call(self, tool: str, arguments: dict[str, Any]) -> CallToolResult:
+    @asynccontextmanager
+    async def connect(self) -> AsyncIterator[Client]:
         transport = httpx2.MockTransport(self._fake_github)
         async with GitHubClient("test-value", transport=transport) as github:
             server = create_server(
@@ -48,7 +50,11 @@ class Harness:
                 timeout_seconds=self.timeout_seconds,
             )
             async with Client(server) as client:
-                return await client.call_tool(tool, arguments)
+                yield client
+
+    async def call(self, tool: str, arguments: dict[str, Any]) -> CallToolResult:
+        async with self.connect() as client:
+            return await client.call_tool(tool, arguments)
 
     def audit_entries(self) -> list[dict[str, Any]]:
         lines = self.audit_path.read_text(encoding="utf-8").splitlines()
