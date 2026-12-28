@@ -13,13 +13,29 @@ MIN_SECRET_LENGTH = 32
 
 
 @dataclass(frozen=True)
+class DatabaseSettings:
+    # repr=False keeps the secrets out of error messages and logs that print the settings.
+    password: str = field(repr=False)
+    # Somebody may write a password into the address, so it is hidden too.
+    url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
+
+
+@dataclass(frozen=True)
 class BackendSettings:
     allowed_repositories: tuple[str, ...]
-    # repr=False keeps the secrets out of error messages and logs that print the settings.
     webhook_secret: str = field(repr=False)
-    database_password: str = field(repr=False)
-    # Somebody may write a password into the address, so it is hidden too.
-    database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
+    github_token: str | None = field(repr=False)
+    database: DatabaseSettings
+
+
+def load_database_settings(environment: Mapping[str, str]) -> DatabaseSettings:
+    password = environment.get("DATABASE_PASSWORD", "").strip()
+    if not password:
+        raise SettingsError("DATABASE_PASSWORD is empty.")
+    return DatabaseSettings(
+        password=password,
+        url=environment.get("DATABASE_URL", "").strip() or DEFAULT_DATABASE_URL,
+    )
 
 
 def load_backend_settings(environment: Mapping[str, str]) -> BackendSettings:
@@ -28,13 +44,11 @@ def load_backend_settings(environment: Mapping[str, str]) -> BackendSettings:
         raise SettingsError(
             f"GITHUB_WEBHOOK_SECRET is missing or shorter than {MIN_SECRET_LENGTH} characters."
         )
-    database_password = environment.get("DATABASE_PASSWORD", "").strip()
-    if not database_password:
-        raise SettingsError("DATABASE_PASSWORD is empty.")
+    # The same allowed list and token as in the MCP server, checked in the same way.
+    shared = load_settings(environment)
     return BackendSettings(
-        # The same allowed list as in the MCP server, checked in the same way.
-        allowed_repositories=load_settings(environment).allowed_repositories,
+        allowed_repositories=shared.allowed_repositories,
         webhook_secret=webhook_secret,
-        database_password=database_password,
-        database_url=environment.get("DATABASE_URL", "").strip() or DEFAULT_DATABASE_URL,
+        github_token=shared.github_token,
+        database=load_database_settings(environment),
     )

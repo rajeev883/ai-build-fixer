@@ -8,19 +8,13 @@ import sys
 import anyio
 from mcp.shared.exceptions import MCPError
 
-from build_fixer.agent.config import AgentConfig, load_config
-from build_fixer.agent.connection import first_error, open_tools
+from build_fixer.agent.config import load_config
+from build_fixer.agent.connection import first_error
 from build_fixer.agent.errors import AgentError
-from build_fixer.agent.graph import Report, explain_build
 from build_fixer.agent.model import create_model
 from build_fixer.agent.report import write_report
+from build_fixer.agent.run import run_agent
 from build_fixer.mcp_server.settings import SettingsError, load_settings
-
-
-async def explain(config: AgentConfig, repository: str, run_id: int | None) -> Report:
-    model = create_model(config.model, os.environ)
-    async with open_tools(os.environ, repository) as tools:
-        return await explain_build(config, model, tools, run_id)
 
 
 def read_arguments() -> argparse.Namespace:
@@ -50,9 +44,10 @@ def main() -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     try:
         config = load_config()
+        model = create_model(config.model, os.environ)
         repository = arguments.repository or load_settings(os.environ).allowed_repositories[0]
         print(f"Reading a failed build of {repository}. This can take a few minutes.", flush=True)
-        report = anyio.run(explain, config, repository, arguments.run_id)
+        report = anyio.run(run_agent, config, model, os.environ, repository, arguments.run_id)
     except KeyboardInterrupt:
         sys.exit("Stopped.")
     except Exception as error:

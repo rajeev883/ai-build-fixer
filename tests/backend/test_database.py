@@ -7,6 +7,7 @@ import os
 import uuid
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from typing import LiteralString
 
 import psycopg
 import pytest
@@ -14,7 +15,7 @@ from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
 from build_fixer.backend.errors import DatabaseError
-from build_fixer.backend.jobs import JobQueue
+from build_fixer.backend.jobs import JobQueue, TakenJob
 from build_fixer.backend.settings import DEFAULT_DATABASE_URL
 from build_fixer.backend.webhook import Job
 
@@ -88,3 +89,88 @@ def test_a_wrong_password_gives_a_clear_error_without_the_password(database: str
 
     assert "DATABASE_PASSWORD" in str(caught.value)
     assert "wrong-password" not in str(caught.value)
+
+
+def change(database: str, command: LiteralString) -> None:
+    with psycopg.connect(database, password=PASSWORD) as connection:
+        connection.execute(command)
+
+
+def result(database: str) -> tuple[object, ...]:
+    with psycopg.connect(database, password=PASSWORD) as connection:
+        row = connection.execute("SELECT status, tries, report, error FROM jobs").fetchone()
+        assert row is not None
+        return row
+
+
+def take(queue: JobQueue) -> TakenJob:
+    job = queue.take()
+    assert job is not None
+    return job
+
+
+def test_takes_the_oldest_job_first_and_each_job_once(queue: JobQueue) -> None:
+    queue.add(JOB)
+    queue.add(Job(repository="octo/shop", run_id=8, run_attempt=1))
+
+    assert [take(queue).run_id, take(queue).run_id] == [52233996492, 8]
+    assert queue.take() is None
+
+
+def test_eight_workers_never_take_the_same_job(queue: JobQueue) -> None:
+    for number in range(1, 6):
+        queue.add(Job(repository="octo/shop", run_id=number, run_attempt=1))
+
+    with ThreadPoolExecutor(8) as threads:
+        taken = list(threads.map(lambda _: queue.take(), range(8)))
+
+    assert sorted(job.run_id for job in taken if job is not None) == [1, 2, 3, 4, 5]
+
+
+def test_saves_the_report(database: str, queue: JobQueue) -> None:
+    queue.add(JOB)
+    queue.finish(take(queue), "The report")
+
+    assert result(database) == ("done", 1, "The report", None)
+    assert queue.take() is None
+
+
+def test_a_failed_job_waits_and_gets_one_more_try(database: str, queue: JobQueue) -> None:
+    queue.add(JOB)
+    queue.fail(take(queue), "Groq is busy.", 300)
+
+    assert result(database) == ("waiting", 1, None, "Groq is busy.")
+    assert queue.take() is None
+
+    change(database, "UPDATE jobs SET run_after = now()")
+    queue.fail(take(queue), "Groq is busy.", 0)
+
+    assert result(database) == ("failed", 2, None, "Groq is busy.")
+    assert queue.take() is None
+
+
+def test_some_errors_get_no_other_try(database: str, queue: JobQueue) -> None:
+    queue.add(JOB)
+    queue.fail(take(queue), "The cost limit is reached.", None)
+
+    assert result(database) == ("failed", 1, None, "The cost limit is reached.")
+
+
+def test_a_job_that_was_left_behind_gets_one_more_try(database: str, queue: JobQueue) -> None:
+    queue.add(JOB)
+    first = take(queue)
+    change(database, "UPDATE jobs SET started_at = now() - interval '31 minutes'")
+    second = take(queue)
+
+    assert (second.id, second.tries) == (first.id, 2)
+    # The first worker comes back after all. The job belongs to the second one now.
+    queue.finish(first, "Too late")
+    assert result(database) == ("running", 2, None, None)
+
+    change(database, "UPDATE jobs SET started_at = now() - interval '31 minutes'")
+    assert queue.take() is None
+    assert result(database) == ("failed", 2, None, "The worker stopped during this job.")
+
+
+def test_remembers_since_when_it_watches(queue: JobQueue) -> None:
+    assert queue.watch("octo/shop") == queue.watch("octo/shop")

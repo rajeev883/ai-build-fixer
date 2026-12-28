@@ -16,8 +16,8 @@ def test_reads_all_settings() -> None:
 
     assert settings.allowed_repositories == ("octo/shop",)
     assert settings.webhook_secret == "s" * 32
-    assert settings.database_password == "test-password"  # noqa: S105
-    assert settings.database_url == DEFAULT_DATABASE_URL
+    assert settings.database.password == "test-password"  # noqa: S105
+    assert settings.database.url == DEFAULT_DATABASE_URL
 
 
 @pytest.mark.parametrize(

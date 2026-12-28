@@ -385,3 +385,49 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 **Why:** it is simple, and it still works after the database was restarted. The library for PostgreSQL, Psycopg, cannot use its async form with the normal event loop of Windows, and a thread avoids that problem.
 
 **Other option:** a pool of open connections. It is faster for many messages, but we get only a few a day.
+
+### 35. The worker is a program of its own
+
+**Date:** 2026-12-28
+
+**Choice:** the backend only receives messages and saves jobs. A second program, the worker, runs the agent, one job at a time.
+
+**Why:** GitHub waits only 10 seconds for an answer, and the agent needs minutes. If the worker crashes, the backend still receives messages. One job at a time fits a PC with 8 GB of memory and the free limits of Groq.
+
+**Other option:** run the agent inside the backend, in the background. That is one program less to start, but a restart would lose the running job.
+
+### 36. The database hands out the jobs
+
+**Date:** 2026-12-28
+
+**Choice:** a worker takes a job with `FOR UPDATE SKIP LOCKED` and marks it as `running` with the time. If a job is still `running` after 30 minutes, its worker is gone, and the job can be taken again.
+
+**Why:** two workers can never take the same job, and a crash cannot make a job disappear.
+
+**Good to know:** the limit of 30 minutes must be longer than the 20 minutes that one job may take. Otherwise a second worker could take a job that is still running.
+
+**Other option:** keep the row locked during the whole job. The lock then ends by itself after a crash, but the database connection must stay open for many minutes.
+
+### 37. At most two tries for a job
+
+**Date:** 2026-12-28
+
+**Choice:** after a problem, a job gets one more try after 5 minutes. After a limit for model calls or cost, it gets none.
+
+**Why:** a busy AI model often works again after a few minutes. But a job that always fails must not spend money forever.
+
+**Good to know:** each try has its own cost limit, so one build can cost at most two times that limit.
+
+**Other option:** more tries with longer breaks. That helps when a service is down for hours, but we can also start such a build again by hand.
+
+### 38. Missed builds are found at the start
+
+**Date:** 2026-12-28
+
+**Choice:** when the backend starts, it asks GitHub for the newest failed builds and saves a job for each one that has none. The database remembers when the backend first looked after a repository, and older builds are ignored.
+
+**Why:** GitHub does not send a message again by itself if the PC was off. Without the date, the first start would create jobs for every old failed build.
+
+**Good to know:** it looks at 30 builds for each repository. A build that fails in the few seconds between this look and the start of the server is missed until the next start.
+
+**Other option:** ask GitHub every few minutes and use no webhooks. It is simpler and needs no smee.io, but it reacts more slowly and sends many useless requests.
