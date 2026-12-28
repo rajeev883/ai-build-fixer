@@ -10,9 +10,18 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "anyio>=4.16.0",
+    "groq>=1.7.0",
     "httpx2>=2.18.2",
+    "langchain-core>=1.9.7",
+    "langchain-groq>=1.2.1",
     "mcp>=2.4.1",
     "pydantic>=2.14.4",
+]
+
+# Only for Amazon Bedrock, which costs money: uv sync --extra bedrock
+[project.optional-dependencies]
+bedrock = [
+    "langchain-aws>=1.10.4",
 ]
 
 # Tools for checking the code. They are not needed to run it.
@@ -41,6 +50,11 @@ select = ["E", "F", "I", "UP", "B", "S"]
 [tool.mypy]
 strict = true
 files = ["src", "tests", "scripts"]
+
+# These belong to the "bedrock" extra, which is not installed for the checks.
+[[tool.mypy.overrides]]
+module = ["botocore.*", "langchain_aws.*"]
+ignore_missing_imports = true
 
 [tool.pytest]
 testpaths = ["tests"]

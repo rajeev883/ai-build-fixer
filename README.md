@@ -2,7 +2,7 @@
 
 An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safely, and opens a pull request for a person to approve.
 
-> **Status: stage 1 is done.** The MCP server and its five read-only tools work, also on a Windows PC. The agent does not exist yet. It comes in stage 2.
+> **Status: stage 1 is done.** The MCP server and its five read-only tools work, also on a Windows PC. Stage 2, the agent that explains a failure, is being built.
 
 ## How it will work
 
@@ -36,6 +36,7 @@ These rules are the design. Each one will be linked to its code and tests as it 
 | `src/build_fixer/sandbox/` | Runs tests in an isolated Docker container | 3 |
 | `src/build_fixer/backend/` | Webhook, queue and approval | 4 |
 | `tests/` | Automatic tests | 0 onwards |
+| `config/` | Model, price and limits of the agent | 2 |
 | `scripts/` | Small programs to run by hand | 1 onwards |
 | `evaluation/` | 30 builds broken on purpose, and the results | 5 |
 | `infra/` | Monitoring, Terraform and Kubernetes | 6, 7 |
@@ -94,6 +95,26 @@ To try every tool on the real GitHub, run this. It only reads:
 python -m uv run --env-file .env python scripts/live_check.py
 ```
 
+## AI model
+
+`config/agent.toml` is the one place that names the AI model, its price and the limits for one build. To use another model, change that file and not the code.
+
+| Guard | What it does | Code |
+| --- | --- | --- |
+| Limits | Stops the agent after a set number of model calls or a set cost | `limits.py`, `budget.py` |
+| Strict config | Refuses a missing, wrong or misspelled setting, so a limit cannot be switched off by a typing mistake | `config.py` |
+| Hidden key | The key comes from `.env` and is not shown when the settings are printed | `model.py` |
+
+The files are in `src/build_fixer/agent/`, and their tests are in `tests/agent/`.
+
+To check your Groq key, run this. It asks the model one short question:
+
+```
+python -m uv run --env-file .env python scripts/model_check.py
+```
+
+**Amazon Bedrock** is prepared, but it was never run against AWS, because it costs money. It needs its own package (`python -m uv sync --extra bedrock`), AWS keys, and a new `provider`, `name` and price in `config/agent.toml`.
+
 ## Automatic checks
 
 GitHub runs five checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/checks.yml`.
@@ -119,13 +140,15 @@ The first run also creates a `.venv` folder with the right versions of the tools
 
 ## Settings and secrets
 
-`.env.example` lists the names of the settings the project will need. Stage 1 uses these:
+`.env.example` lists the names of the settings the project will need. Stages 1 and 2 use these:
 
 | Setting | Needed? | What it is |
 | --- | --- | --- |
 | `ALLOWED_REPOSITORIES` | Yes | Repositories the tools may read, as `owner/name`, separated by commas |
 | `GITHUB_TOKEN` | Yes | Read-only token with the repository permissions Actions and Contents. `get_run_logs` does not work without it, not even for a public repository |
 | `AUDIT_LOG_PATH` | No | Where the audit log goes. Empty means `logs/audit.jsonl` |
+| `GROQ_API_KEY` | For the agent | Key for the AI model on Groq |
+| `AWS_REGION` | Only for Bedrock | AWS region of the model |
 
 Copy `.env.example` to `.env` and put the real values in `.env`. Git ignores `.env`, so it stays on your computer. Never put a real key in `.env.example`, in code or in a screenshot.
 
