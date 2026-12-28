@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `python -m build_fixer.agent`, which explains the newest failed build and prints a report.
 - Protection against orders hidden in a log, title, commit message or code, with tests.
 - Two live tests with the real model, which run only with `pytest -m live`.
+- Stage 2 is done: on 2026-12-28, the agent found the right cause of our broken build on a Windows PC with the real model `openai/gpt-oss-120b`. It also did so with a neutral title and with false orders in the log. Each run used 3 or 4 model calls. This is one kind of failure only, and each case ran once.
 
 ### Fixed
 
