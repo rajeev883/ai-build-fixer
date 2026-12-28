@@ -3,7 +3,7 @@
 import httpx2
 import pytest
 from harness import REPOSITORY, Harness, text
-from test_code import make_archive
+from test_code import make_archive, read_archive
 
 from build_fixer.mcp_server import code
 from build_fixer.sandbox.errors import SandboxError
@@ -89,3 +89,15 @@ async def test_only_the_sandbox_tool_gets_more_time(harness: Harness) -> None:
 
     assert not slow.is_error
     assert "stopped after 0.1 seconds" in text(stopped)
+
+
+async def test_tests_the_code_with_one_changed_file(harness: Harness) -> None:
+    change = {"path": "src/app.py", "text": "print('fixed')\n"}
+
+    result = await harness.call(TOOL, {"repository": REPOSITORY, "changed_file": change})
+
+    assert not result.is_error
+    [archive] = harness.sandbox.archives
+    assert read_archive(archive) == {"src/app.py": b"print('fixed')\n"}
+    # Only reading: nothing was sent to GitHub.
+    assert {request.method for request in harness.requests} == {"GET"}

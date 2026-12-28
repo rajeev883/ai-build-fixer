@@ -11,12 +11,15 @@ from typing import Any
 
 import httpx
 import pytest
-from fakes import CONFIG, RUN_ID, SHA, FakeGroq, broken_build, look_up, run_agent, say
+from fakes import CODE, CONFIG, RUN_ID, SHA, FakeGroq, broken_build, look_up, run_agent, say
 from harness import REPOSITORY, Harness
+from test_code import read_archive
 
 from build_fixer.agent.config import AgentConfig
 from build_fixer.agent.errors import AgentError, LimitReachedError
 from build_fixer.agent.graph import Report
+from build_fixer.sandbox.errors import SandboxError
+from build_fixer.sandbox.sandbox import SandboxRun
 
 pytestmark = pytest.mark.anyio
 
@@ -122,8 +125,7 @@ async def test_the_model_cannot_choose_the_repository_or_the_commit(github: Harn
     assert {tool["function"]["name"] for tool in offered} == {"read_file", "search_code"}
     for tool in offered:
         assert not {"repository", "ref"} & set(tool["function"]["parameters"]["properties"])
-    entry = github.audit_entries()[-1]
-    assert entry["tool"] == "read_file"
+    entry = next(entry for entry in github.audit_entries() if entry["tool"] == "read_file")
     assert (entry["arguments"]["repository"], entry["arguments"]["ref"]) == (REPOSITORY, SHA)
 
 
@@ -292,9 +294,10 @@ async def test_writes_the_smallest_fix(github: Harness) -> None:
     # The model sees the file without line numbers, so that it can copy the text.
     question = groq.questions[-1]["messages"][1]["content"]
     assert "\n    if subtotal > settings.discount_from_paise:\n" in question
-    # The file comes from the commit that failed.
-    entry = github.audit_entries()[-1]
-    assert (entry["tool"], entry["arguments"]["ref"]) == ("read_file", SHA)
+    # The file and the tests come from the commit that failed.
+    assert [
+        (entry["tool"], entry["arguments"]["ref"]) for entry in github.audit_entries()[-2:]
+    ] == [("read_file", SHA), ("run_tests_in_sandbox", SHA)]
 
 
 async def test_asks_once_more_when_the_fix_is_refused(github: Harness) -> None:
@@ -369,3 +372,74 @@ async def test_the_cause_is_kept_when_a_limit_stops_the_fix(github: Harness) -> 
     assert report.explanation is not None
     assert report.fix is None
     assert "2 model calls" in report.no_fix_reasons[0]
+
+
+BROKEN = SandboxRun(
+    "tests",
+    "failed",
+    1,
+    1.0,
+    b"E       assert 0 == 10000\n== 2 failed, 16 passed in 0.9s ==",
+    False,
+)
+WORKS = SandboxRun("tests", "passed", 0, 1.0, b"== 18 passed in 0.9s ==", False)
+
+
+async def test_tests_the_fix_in_the_sandbox(github: Harness) -> None:
+    github.sandbox.runs = [BROKEN, WORKS]
+
+    report = await run(github, FakeGroq(say("ready"), say(GOOD), say(FIX)))
+
+    assert report.fix is not None
+    assert report.not_tested_reason == ""
+    assert (report.tests_before, report.tests_after) == ("2 failed, 16 passed", "18 passed")
+    # The first run has the code that failed, and only the second one has the fix.
+    path = "src/sample_shop/pricing.py"
+    broken, fixed = (read_archive(archive) for archive in github.sandbox.archives)
+    assert broken == CODE
+    assert fixed == CODE | {path: CODE[path].replace(b"subtotal > ", b"subtotal >= ")}
+
+
+async def test_tries_once_more_when_the_tests_still_fail(github: Harness) -> None:
+    github.sandbox.runs = [BROKEN, BROKEN, WORKS]
+    groq = FakeGroq(say("ready"), say(GOOD), say(FIX), say(FIX))
+
+    report = await run(github, groq)
+
+    assert report.tests_after == "18 passed"
+    question = groq.questions[-1]["messages"][1]["content"]
+    # The model sees what it tried and what happened.
+    assert "+    if subtotal >= settings.discount_from_paise:" in question
+    assert "2 failed, 16 passed" in question
+
+
+async def test_gives_no_fix_when_the_tests_fail_twice(github: Harness) -> None:
+    github.sandbox.runs = [BROKEN, BROKEN, BROKEN, WORKS]
+    groq = FakeGroq(say("ready"), say(GOOD), say(FIX), say(FIX), say(FIX))
+
+    report = await run(github, groq)
+
+    assert len(groq.questions) == 4
+    assert len(github.sandbox.archives) == 3
+    assert (report.fix, report.diff, report.tests_after) == (None, "", "")
+    assert "The tests do not pass with this fix" in report.no_fix_reasons[1]
+
+
+async def test_a_fix_is_not_tested_when_the_failure_does_not_come_back(github: Harness) -> None:
+    github.sandbox.runs = [WORKS, WORKS]
+
+    report = await run(github, FakeGroq(say("ready"), say(GOOD), say(FIX)))
+
+    assert report.fix is not None
+    assert "even without the fix" in report.not_tested_reason
+    assert report.tests_after == ""
+    assert len(github.sandbox.archives) == 1
+
+
+async def test_the_fix_is_still_shown_when_docker_is_not_running(github: Harness) -> None:
+    github.sandbox.error = SandboxError("Docker is not running.")
+
+    report = await run(github, FakeGroq(say("ready"), say(GOOD), say(FIX)))
+
+    assert report.fix is not None
+    assert "Docker is not running." in report.not_tested_reason

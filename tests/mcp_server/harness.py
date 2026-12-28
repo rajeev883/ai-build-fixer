@@ -36,13 +36,15 @@ class FakeSandbox(Sandbox):
         super().__init__(load_sandbox_config(SANDBOX_CONFIG))
         self.archives: list[bytes] = []
         self.run = SandboxRun("tests", "passed", 0, 1.5, b"4 passed\n", False)
+        # Answers for the first calls. After them, every call gets "run".
+        self.runs: list[SandboxRun] = []
         self.error: SandboxError | None = None
 
     async def run_tests(self, archive: bytes) -> SandboxRun:
         self.archives.append(archive)
         if self.error is not None:
             raise self.error
-        return self.run
+        return self.runs.pop(0) if self.runs else self.run
 
 
 class Harness:

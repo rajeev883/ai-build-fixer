@@ -6,7 +6,13 @@ import tarfile
 import pytest
 
 from build_fixer.mcp_server import code
-from build_fixer.mcp_server.code import holds_secrets, search_archive, split_lines, to_url_path
+from build_fixer.mcp_server.code import (
+    holds_secrets,
+    replace_file,
+    search_archive,
+    split_lines,
+    to_url_path,
+)
 from build_fixer.mcp_server.errors import GitHubError, UnsafePathError
 
 
@@ -19,6 +25,30 @@ def make_archive(files: dict[str, bytes]) -> bytes:
             member.size = len(content)
             tar.addfile(member, io.BytesIO(content))
     return buffer.getvalue()
+
+
+def read_archive(archive: bytes) -> dict[str, bytes]:
+    files = {}
+    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as tar:
+        for member in tar:
+            file = tar.extractfile(member)
+            assert file is not None
+            files[member.name.partition("/")[2]] = file.read()
+    return files
+
+
+def test_replaces_one_file_and_keeps_the_others() -> None:
+    files = {"a.py": b"old\n", "src/a.py": b"old\n", "logo.png": b"\x00\xff"}
+
+    changed = replace_file(make_archive(files), "src/a.py", "new \u20b9")
+
+    # The line break at the end is put back, because read_file does not show it.
+    assert read_archive(changed) == files | {"src/a.py": "new \u20b9\n".encode()}
+
+
+def test_does_not_add_a_new_file() -> None:
+    with pytest.raises(GitHubError, match="not in the repository"):
+        replace_file(make_archive({"a.py": b"old\n"}), "../a.py", "new")
 
 
 @pytest.mark.parametrize(

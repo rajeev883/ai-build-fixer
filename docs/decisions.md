@@ -318,6 +318,18 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 
 **Other option:** show such a change to a person and ask. That fits later, when a person approves each pull request.
 
+### 29. Test without the fix first, then with it
+
+**Date:** 2026-12-28
+
+**Choice:** the sandbox runs the tests two times. Without the fix, they must fail with a line that is also in the build log. With the fix, all must pass, and at least as many tests must run as before.
+
+**Why:** if the tests also pass without the fix, a green result says nothing about it. The count finds code that ends the tests early and looks like a success.
+
+**Good to know:** for some builds this cannot work, for example when only Lint fails. The agent then shows the fix as "NOT TESTED". It reads the count from the last line of pytest, so other test programs are not supported. Code that wants to cheat could print a false last line, so a person still reads every change.
+
+**Other option:** run only the tests that failed. It is faster, but it would not notice that the fix breaks something else.
+
 ## Still open
 
 ### Do we need Redis?
