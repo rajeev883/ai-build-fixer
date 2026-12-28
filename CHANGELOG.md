@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Last read-only tools: `read_file`, `search_code` and `get_recent_changes`. Files that usually hold secrets are not shown.
 - `scripts/live_check.py`, which tries every tool on the real GitHub.
 - The tests now also run on Windows.
+- Stage 1 is done: on 2026-12-28, all five tools passed the live test on a Windows PC with a read-only token.
 
 ### Fixed
 

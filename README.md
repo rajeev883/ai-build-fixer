@@ -2,7 +2,7 @@
 
 An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safely, and opens a pull request for a person to approve.
 
-> **Status: stage 1 (MCP server).** The server has all its read-only tools. It still needs a live test on a PC. The agent does not exist yet.
+> **Status: stage 1 is done.** The MCP server and its five read-only tools work, also on a Windows PC. The agent does not exist yet. It comes in stage 2.
 
 ## How it will work
 
@@ -44,7 +44,7 @@ These rules are the design. Each one will be linked to its code and tests as it 
 ## Stages
 
 - [x] 0. Repository, folder structure, CI, sample app to break
-- [ ] 1. MCP server with the read-only tools
+- [x] 1. MCP server with the read-only tools
 - [ ] 2. Agent that explains a failure, with no fixing yet
 - [ ] 3. Docker sandbox and fix writing
 - [ ] 4. Pull requests, webhook, queue and approval
