@@ -2,7 +2,7 @@
 
 An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safely, and opens a pull request for a person to approve.
 
-> **Status: stage 2 is done.** The agent explains a failed build and proves it with lines from the log. It does not write fixes yet. That comes in stage 3.
+> **Status: stage 3 has started.** The agent explains a failed build and proves it with lines from the log. The sandbox can run tests safely. The agent does not write fixes yet.
 
 ## How it will work
 
@@ -36,7 +36,7 @@ These rules are the design. Each one will be linked to its code and tests as it 
 | `src/build_fixer/sandbox/` | Runs tests in an isolated Docker container | 3 |
 | `src/build_fixer/backend/` | Webhook, queue and approval | 4 |
 | `tests/` | Automatic tests | 0 onwards |
-| `config/` | Model, price and limits of the agent | 2 |
+| `config/` | Model, price and limits of the agent, and limits of the sandbox | 2, 3 |
 | `scripts/` | Small programs to run by hand | 1 onwards |
 | `evaluation/` | 30 builds broken on purpose, and the results | 5 |
 | `infra/` | Monitoring, Terraform and Kubernetes | 6, 7 |
@@ -56,7 +56,7 @@ These rules are the design. Each one will be linked to its code and tests as it 
 
 ## MCP server
 
-The MCP server is the only way the agent reaches GitHub. It only reads.
+The MCP server is the only way the agent reaches GitHub. It changes nothing there.
 
 | Tool | What it does |
 | --- | --- |
@@ -65,6 +65,7 @@ The MCP server is the only way the agent reaches GitHub. It only reads.
 | `read_file` | Reads a text file, or lists what is in a folder |
 | `search_code` | Finds the lines of code that contain a text |
 | `get_recent_changes` | Shows the last commits and what they changed |
+| `run_tests_in_sandbox` | Runs the tests of one commit in a closed Docker container, see [Sandbox](#sandbox) |
 
 These guards protect the tools:
 
@@ -72,7 +73,7 @@ These guards protect the tools:
 | --- | --- | --- |
 | Allowed list | Refuses every repository that is not in `ALLOWED_REPOSITORIES`, before GitHub is asked | `allowed.py` |
 | Typed inputs | Refuses missing or wrong inputs | `server.py` |
-| Time limit | Stops a tool after 30 seconds, and one request to GitHub after 10 seconds without an answer | `server.py`, `github.py` |
+| Time limit | Stops a tool after 30 seconds (the sandbox gets more), and one request to GitHub after 10 seconds without an answer | `server.py`, `github.py` |
 | Clear errors | Says what went wrong in simple words. The text of a crash is never shown to the model | `errors.py`, `github.py` |
 | Safe paths | Refuses paths with `..`, which could lead out of the repository | `code.py` |
 | Secret files | Does not show files that usually hold secrets, such as `.env` and `*.pem` | `code.py` |
@@ -89,11 +90,48 @@ python -m uv run --env-file .env python -m build_fixer.mcp_server
 
 It then waits for an MCP client, such as our agent, to connect. On its own it shows nothing more. Press Ctrl+C to stop it.
 
-To try every tool on the real GitHub, run this. It only reads:
+To try the read-only tools on the real GitHub, run this:
 
 ```
 python -m uv run --env-file .env python scripts/live_check.py
 ```
+
+## Sandbox
+
+The code of a repository can do anything, so its tests never run directly on the computer. They run in two Docker containers, one after the other:
+
+| | 1. Install | 2. Tests |
+| --- | --- | --- |
+| What it does | Unpacks the code and downloads the packages from `uv.lock` | Runs the tests |
+| Runs code of the repository? | No | Yes |
+| Internet | Yes | No |
+| Disk | Can write only to one volume, which is deleted at the end | Can only read, except for temporary files |
+| Time limit | 3 minutes | 2 minutes |
+
+Both containers have these guards:
+
+| Guard | What it does |
+| --- | --- |
+| No secrets | They get no key, no setting of our program and no folder of the computer |
+| Limits | 1 GB of memory, one processor core and 256 processes. Only one container runs at a time |
+| Few rights | A normal user instead of root, without any special right |
+| Fixed command | The command comes from `config/sandbox.toml`, never from the AI model or a log |
+
+The guards are in `src/build_fixer/sandbox/sandbox.py`. The tests in `tests/sandbox/test_docker.py` attack a real container: they try to reach the internet, write to the disk, use too much memory and run forever.
+
+To set up the sandbox, start Docker Desktop and run this once in the project folder:
+
+```
+python -m uv run python -m build_fixer.sandbox
+```
+
+Then try it with the real GitHub. The broken build must fail, and the default branch must pass:
+
+```
+python -m uv run --env-file .env python scripts/live_check.py --sandbox
+```
+
+**What it cannot do:** it works only for Python projects with a `uv.lock` file and ready-made packages. A test that needs the internet or writes into the project folder fails here, although it may pass on GitHub. Docker containers share the core of their system, so a rare bug in it could still let code out.
 
 ## Agent
 
@@ -174,7 +212,7 @@ python -m uv run --env-file .env python scripts/model_check.py
 
 ## Automatic checks
 
-GitHub runs five checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/checks.yml`.
+GitHub runs six checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/checks.yml`.
 
 | Check | Tool | What it looks for |
 | --- | --- | --- |
@@ -182,6 +220,7 @@ GitHub runs five checks on every pull request and on every change to the main br
 | Types | mypy | Values of the wrong type, such as text where a number is needed |
 | Tests | pytest | Code that does not do what the tests expect |
 | Tests on Windows | pytest | The same tests on Windows, because the project runs on a Windows PC |
+| Sandbox | pytest, Docker | Ways out of the sandbox, tried in real containers |
 | Secret scan | Gitleaks | Keys and passwords in any commit, old ones included |
 
 You do not need to run them on your own computer. If you want to, install [uv](https://docs.astral.sh/uv/) once with `python -m pip install uv`, then run these in the project folder:
@@ -193,7 +232,7 @@ python -m uv run mypy
 python -m uv run pytest
 ```
 
-The first run also creates a `.venv` folder with the right versions of the tools. `ruff format` tidies the files for you. The secret scan runs only on GitHub.
+The first run also creates a `.venv` folder with the right versions of the tools. `ruff format` tidies the files for you. The secret scan runs only on GitHub. The sandbox tests need Docker: `python -m uv run pytest -m docker`.
 
 ## Settings and secrets
 

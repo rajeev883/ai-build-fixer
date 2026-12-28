@@ -12,6 +12,9 @@ from build_fixer.mcp_server.audit import AuditLog
 from build_fixer.mcp_server.github import GitHubClient
 from build_fixer.mcp_server.server import create_server
 from build_fixer.mcp_server.settings import Settings, SettingsError, load_settings
+from build_fixer.sandbox.config import load_sandbox_config
+from build_fixer.sandbox.errors import SandboxConfigError
+from build_fixer.sandbox.sandbox import Sandbox
 
 
 def say(message: str) -> None:
@@ -24,11 +27,12 @@ def say(message: str) -> None:
         print(message, file=sys.stderr, flush=True)
 
 
-async def serve(settings: Settings, audit_log: AuditLog) -> None:
+async def serve(settings: Settings, sandbox: Sandbox, audit_log: AuditLog) -> None:
     async with GitHubClient(settings.github_token) as github:
         server = create_server(
             github=github,
             allowed=AllowedRepositories(settings.allowed_repositories),
+            sandbox=sandbox,
             audit_log=audit_log,
         )
         # The client talks to the server through standard input and output,
@@ -39,8 +43,9 @@ async def serve(settings: Settings, audit_log: AuditLog) -> None:
 def main() -> None:
     try:
         settings = load_settings(os.environ)
+        sandbox = Sandbox(load_sandbox_config())
         audit_log = AuditLog(settings.audit_log_path)
-    except SettingsError as error:
+    except (SettingsError, SandboxConfigError) as error:
         sys.exit(f"Settings problem: {error}")
     except OSError as error:
         sys.exit(f"Cannot write the audit log: {error}")
@@ -48,7 +53,7 @@ def main() -> None:
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     say("MCP server started. Waiting for a client. Press Ctrl+C to stop.")
     try:
-        anyio.run(serve, settings, audit_log)
+        anyio.run(serve, settings, sandbox, audit_log)
     except KeyboardInterrupt:
         say("MCP server stopped.")
 

@@ -1,6 +1,7 @@
 """The answers of the tools. The AI model sees the names and descriptions written here."""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -88,3 +89,15 @@ class Change(BaseModel):
 class RecentChanges(BaseModel):
     repository: str
     changes: list[Change]
+
+
+class SandboxTestResult(BaseModel):
+    repository: str
+    step: Literal["install", "tests"] = Field(
+        description="The last step that ran. If install did not pass, no test ran."
+    )
+    outcome: Literal["passed", "failed", "timeout", "out_of_memory"]
+    exit_code: int
+    duration_seconds: float = Field(description="Time of the last step.")
+    is_cut: bool = Field(description="True if the start of the output is not shown.")
+    output: str = Field(description="The end of the output. Secrets are replaced by [REMOVED].")

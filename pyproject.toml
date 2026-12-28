@@ -61,8 +61,8 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 # The agent tests use the fake GitHub in tests/mcp_server/harness.py too.
 pythonpath = ["tests/mcp_server"]
-# The live tests ask the real AI model, so they need a key and run only when somebody asks:
-# pytest -m live
-addopts = ["-m", "not live"]
-markers = ["live: asks the real AI model"]
+# These tests need more than Python, so they run only when somebody asks:
+# pytest -m live needs a key for the AI model, and pytest -m docker needs Docker.
+addopts = ["-m", "not live and not docker"]
+markers = ["live: asks the real AI model", "docker: starts real Docker containers"]
 strict = true

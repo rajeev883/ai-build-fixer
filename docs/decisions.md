@@ -240,6 +240,50 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 
 **Other option:** run them on GitHub too, with the key in GitHub Secrets. Problems would show earlier, but each push would use up free requests.
 
+### 22. Two containers: one with internet, one that runs the code
+
+**Date:** 2026-12-28
+
+**Choice:** the first container downloads the packages and runs no code of the repository. The second one runs the tests, without internet and with a read-only disk. They share one Docker volume, which is deleted at the end.
+
+**Why:** the tests need packages, and packages need the internet. But code that has internet could send something out or attack other computers. With two containers, no code of the repository ever runs with internet.
+
+**Good to know:** building a package runs its code, so the first container installs only ready-made packages (wheels) and not the project itself. Python finds the project through its source folder instead. The lock file decides which addresses the first container downloads from.
+
+**Other option:** one container with internet, as GitHub Actions does it. It is simpler and works for more projects, but bad code could then use the internet.
+
+### 23. Docker as the wall
+
+**Date:** 2026-12-28
+
+**Choice:** normal Docker containers with extra limits: a normal user, no special rights, a read-only disk, and limits on memory, processor, processes and time. The time limit is inside the container, so it also works if our program stops.
+
+**Why:** Docker runs on the PC and on GitHub, is free for personal use and starts in about a second. On Windows, Docker Desktop also runs the containers in a small virtual machine.
+
+**Good to know:** containers share the core of their system (the kernel). A bug there could let code out. The agent works only on repositories in the allowed list, which lowers this risk.
+
+**Other option:** gVisor or a virtual machine for each test. Both are a stronger wall, but they are harder to set up on a Windows PC and need more memory.
+
+### 24. We call the docker program ourselves
+
+**Date:** 2026-12-28
+
+**Choice:** our code starts the `docker` program with a list of arguments. One function, `container_arguments()`, holds every guard.
+
+**Why:** everybody who knows Docker can read and check the list, and it needs no extra package. The arguments are a list and not one line of text, so nothing in them can become a second command.
+
+**Other option:** the Docker library for Python. It gives neater objects, but it is one more package, and it would not make the guards safer.
+
+### 25. The sandbox is set up by hand, once
+
+**Date:** 2026-12-28
+
+**Choice:** `python -m build_fixer.sandbox` builds the image. The MCP tool never builds it: if the image is missing, it says which command to run.
+
+**Why:** building takes minutes and would use up the time limit of the tool. The name of the image contains a fingerprint of the Dockerfile, so an old image is never used by mistake.
+
+**Other option:** build the image at the first tool call. That saves one step, but the first call would be slow and could fail for a confusing reason.
+
 ## Still open
 
 ### Do we need Redis?

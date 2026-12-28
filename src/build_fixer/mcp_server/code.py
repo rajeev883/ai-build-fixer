@@ -70,6 +70,19 @@ class SearchResult:
     matches: list[tuple[str, int, str]] = field(default_factory=list)
 
 
+def refuse_huge_archive(archive: bytes) -> None:
+    """Look at the unpacked size before the sandbox unpacks the archive."""
+    unpacked_bytes = 0
+    try:
+        with tarfile.open(fileobj=io.BytesIO(archive), mode="r|gz") as tar:
+            for member in tar:
+                unpacked_bytes += member.size
+                if unpacked_bytes > MAX_UNPACKED_BYTES:
+                    raise GitHubError("The repository is too large to test.")
+    except (tarfile.TarError, EOFError, OSError, zlib.error) as error:
+        raise GitHubError("GitHub sent an archive that cannot be read.") from error
+
+
 def search_archive(archive: bytes, text: str, *, limit: int) -> SearchResult:
     """Find the lines that contain the text. Upper and lower case do not matter."""
     result = SearchResult()

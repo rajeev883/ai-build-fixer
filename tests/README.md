@@ -9,3 +9,5 @@ Automatic tests for the code in `src/build_fixer/`. GitHub runs them on every pu
 `agent/` tests the agent. Only the internet is replaced by a fake, so the tests need no Groq key and cost nothing. The fake model gives answers that we wrote, so these tests prove that the steps work, and not that a real model finds the cause. `agent/test_graph.py` runs the whole agent on the saved log of our broken build. `agent/fakes.py` holds the parts that the agent tests share.
 
 `agent/test_live.py` asks the real model. It needs a Groq key, so it runs only with `pytest -m live`, and not on GitHub.
+
+`sandbox/` tests the sandbox. `sandbox/test_docker.py` attacks real Docker containers, so it runs only with `pytest -m docker`. GitHub runs it as a check of its own. `sandbox/data/` holds a small project whose build program is a trap: the tests fail if the sandbox ever runs it with internet.
