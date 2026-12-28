@@ -80,6 +80,38 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 
 **Other option:** version tags. They are easier to read and update, but we would have to trust that nobody moves them.
 
+### 8. The official MCP SDK, version 2, over standard input and output
+
+**Date:** 2026-12-28
+
+**Choice:** the server uses `MCPServer` from the official Python SDK (`mcp` 2.x). The client starts the server as a program and talks to it through standard input and output (stdio).
+
+**Why:** version 2 is the current one. Many guides still show version 1, where the same class was called `FastMCP`. With stdio there is no open network port to protect, and nothing extra runs on the PC.
+
+**Other option:** MCP over HTTP. Several clients could share one server on another computer, but then we would have to add a login. We can switch later without changing the tools.
+
+### 9. Time limit and audit log in one place
+
+**Date:** 2026-12-28
+
+**Choice:** our server class wraps the one function that every tool call passes through, and adds the time limit and the audit log entry there.
+
+**Why:** a new tool gets both without extra code, so nobody can forget them. Calls with a wrong tool name or wrong inputs are logged too, although they never reach a tool. If the log cannot be written, the call fails, so no call goes unrecorded.
+
+**Other option:** a decorator on each tool. It is a common pattern, but one forgotten line would leave a tool without a guard, and calls with wrong inputs would not be logged.
+
+### 10. A small GitHub client of our own
+
+**Date:** 2026-12-28
+
+**Choice:** we call GitHub's API directly with `httpx2`, the HTTP library that the MCP SDK already installs. The client can only send GET requests, and it does not follow redirects.
+
+**Why:** we need only a few requests, and a client that can only read is easy to check. A redirect could lead to a repository outside the allowed list.
+
+**Other option:** PyGithub, a ready-made library. It covers the whole GitHub API, but it can also write, and it is one more package to trust.
+
+**Good to know:** `list_failed_runs` asks for runs with the result "failure". Runs that were cancelled or ran out of time are not listed. We will look at this again if the evaluation needs them.
+
 ## Still open
 
 ### Do we need Redis?

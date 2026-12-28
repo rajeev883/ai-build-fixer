@@ -1,0 +1,18 @@
+{
+    "total_count": 1,
+    "workflow_runs": [
+        {
+            "conclusion": "failure",
+            "created_at": "2026-12-28T05:45:08Z",
+            "display_title": "[Do not merge] Broken on purpose: discount starts too late",
+            "event": "pull_request",
+            "head_branch": "claude/project-thread-ta8opc",
+            "head_sha": "c43c2710557dcdadf3a95e0b3459bf72c189bccf",
+            "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52233996492",
+            "id": 52233996492,
+            "name": "Checks",
+            "run_attempt": 1,
+            "status": "completed"
+        }
+    ]
+}

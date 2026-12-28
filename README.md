@@ -2,7 +2,7 @@
 
 An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safely, and opens a pull request for a person to approve.
 
-> **Status: stage 0 (setup).** The agent does not exist yet. This repository holds the folder structure, the documents and the automatic checks.
+> **Status: stage 1 (MCP server).** The server has its first tool, `list_failed_runs`. The agent does not exist yet.
 
 ## How it will work
 
@@ -42,7 +42,7 @@ These rules are the design. Each one will be linked to its code and tests as it 
 
 ## Stages
 
-- [ ] 0. Repository, folder structure, CI, sample app to break
+- [x] 0. Repository, folder structure, CI, sample app to break
 - [ ] 1. MCP server with the read-only tools
 - [ ] 2. Agent that explains a failure, with no fixing yet
 - [ ] 3. Docker sandbox and fix writing
@@ -51,6 +51,34 @@ These rules are the design. Each one will be linked to its code and tests as it 
 - [ ] 6. Monitoring, cost tracking and a security check
 - [ ] 7. Terraform, Kubernetes and a short AWS demo
 - [ ] 8. Final README, architecture diagram, demo video
+
+## MCP server
+
+The MCP server is the only way the agent reaches GitHub. It only reads.
+
+| Tool | What it does |
+| --- | --- |
+| `list_failed_runs` | Lists the GitHub Actions runs that ended in failure, newest first |
+
+Every tool call goes through the same guards:
+
+| Guard | What it does | Code |
+| --- | --- | --- |
+| Allowed list | Refuses every repository that is not in `ALLOWED_REPOSITORIES`, before GitHub is asked | `allowed.py` |
+| Typed inputs | Refuses missing or wrong inputs | `server.py` |
+| Time limit | Stops a tool after 30 seconds, and one request to GitHub after 10 seconds without an answer | `server.py`, `github.py` |
+| Clear errors | Says what went wrong in simple words. The text of a crash is never shown to the model | `errors.py`, `github.py` |
+| Audit log | Writes one line for every call, also for refused and failed calls, to `logs/audit.jsonl` | `audit.py` |
+
+The files are in `src/build_fixer/mcp_server/`, and their tests are in `tests/mcp_server/`.
+
+To start the server, fill in `.env` (see [Settings and secrets](#settings-and-secrets)) and run this in the project folder:
+
+```
+python -m uv run --env-file .env python -m build_fixer.mcp_server
+```
+
+It then waits for an MCP client, such as our agent, to connect. On its own it shows nothing more. Press Ctrl+C to stop it.
 
 ## Automatic checks
 
@@ -76,9 +104,15 @@ The first run also creates a `.venv` folder with the right versions of the tools
 
 ## Settings and secrets
 
-`.env.example` lists the names of the settings the project will need. Nothing has to be filled in during stage 0.
+`.env.example` lists the names of the settings the project will need. Stage 1 uses these:
 
-When a stage needs them, copy `.env.example` to `.env` and put the real values in `.env`. Git ignores `.env`, so it stays on your computer. Never put a real key in `.env.example`, in code or in a screenshot.
+| Setting | Needed? | What it is |
+| --- | --- | --- |
+| `ALLOWED_REPOSITORIES` | Yes | Repositories the tools may read, as `owner/name`, separated by commas |
+| `GITHUB_TOKEN` | Not yet | Without it, `list_failed_runs` can read public repositories, with a low request limit. The next tools will need it |
+| `AUDIT_LOG_PATH` | No | Where the audit log goes. Empty means `logs/audit.jsonl` |
+
+Copy `.env.example` to `.env` and put the real values in `.env`. Git ignores `.env`, so it stays on your computer. Never put a real key in `.env.example`, in code or in a screenshot.
 
 ## More
 
