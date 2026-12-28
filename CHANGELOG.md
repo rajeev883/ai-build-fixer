@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - MCP server with its first tool, `list_failed_runs`. It only reads from GitHub.
+- Second tool, `get_run_logs`: the logs of the failed jobs in a run, with secrets removed and only the end shown.
 - Guards around every tool: allowed repository list, typed inputs, time limits, clear errors and an audit log.
 - New setting `AUDIT_LOG_PATH`.
 - Folder structure for the MCP server, agent, sandbox, backend, tests, evaluation and infrastructure.

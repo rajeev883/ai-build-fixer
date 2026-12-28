@@ -112,6 +112,18 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 
 **Good to know:** `list_failed_runs` asks for runs with the result "failure". Runs that were cancelled or ran out of time are not listed. We will look at this again if the evaluation needs them.
 
+### 11. Clean the log, remove secrets, then cut
+
+**Date:** 2026-12-28
+
+**Choice:** `get_run_logs` removes color codes and times first, then secrets, and only then cuts the log to its last lines. If removing secrets fails, the tool shows nothing.
+
+**Why:** a color code can stand in the middle of a secret and hide it. If we cut first, half a secret could be left, and it would no longer look like one. The end of a log is shown because errors are usually there, and a short log costs less when a model reads it.
+
+**Good to know:** we look for known forms of secrets, such as GitHub tokens, AWS key IDs and `password=...`. GitHub also hides the secrets it knows. Neither finds everything, so real secrets should not be printed in a build at all.
+
+**Other option:** a ready-made scanner such as Gitleaks. It knows many more forms, but it is a separate program to start for every log, and it is made to report secrets, not to replace them.
+
 ## Still open
 
 ### Do we need Redis?

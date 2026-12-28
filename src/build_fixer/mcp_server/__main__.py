@@ -1,5 +1,6 @@
 """Start the MCP server: python -m build_fixer.mcp_server"""
 
+import logging
 import os
 import sys
 
@@ -32,6 +33,8 @@ def main() -> None:
         sys.exit(f"Settings problem: {error}")
     except OSError as error:
         sys.exit(f"Cannot write the audit log: {error}")
+    # At its normal level this library prints every address, also the private address of a log.
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
     print("MCP server started. Waiting for a client. Press Ctrl+C to stop.", file=sys.stderr)
     try:
         anyio.run(serve, settings, audit_log)

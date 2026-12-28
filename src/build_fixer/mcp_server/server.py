@@ -2,9 +2,11 @@
 
 import time
 from datetime import datetime
+from functools import partial
 from typing import Annotated, Any
 
 import anyio
+import anyio.to_thread
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
@@ -15,8 +17,10 @@ from build_fixer.mcp_server.allowed import AllowedRepositories
 from build_fixer.mcp_server.audit import AuditLog, Outcome
 from build_fixer.mcp_server.errors import RepositoryNotAllowedError, ToolTimeoutError
 from build_fixer.mcp_server.github import GitHubClient
+from build_fixer.mcp_server.logs import prepare_log
 
 TOOL_TIMEOUT_SECONDS = 30.0
+MAX_JOBS_WITH_LOG = 5
 
 INSTRUCTIONS = (
     "Read-only tools for finding out why a GitHub Actions build failed. "
@@ -45,6 +49,25 @@ class FailedRuns(BaseModel):
     repository: str
     total_failed: int = Field(description="All matching failed runs, also those not listed here.")
     runs: list[FailedRun]
+
+
+class JobLog(BaseModel):
+    job_id: int
+    name: str
+    url: str | None
+    failed_steps: list[str]
+    total_lines: int
+    is_cut: bool = Field(description="True if the start of the log is not shown.")
+    log: str = Field(description="The end of the log. Secrets are replaced by [REMOVED].")
+
+
+class RunLogs(BaseModel):
+    repository: str
+    run_id: int
+    total_failed_jobs: int = Field(
+        description=f"All failed jobs. Only the first {MAX_JOBS_WITH_LOG} are listed."
+    )
+    failed_jobs: list[JobLog]
 
 
 class GuardedServer(MCPServer):
@@ -135,6 +158,49 @@ def create_server(
                 )
                 for run in page.workflow_runs
             ],
+        )
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True))
+    async def get_run_logs(
+        repository: Repository,
+        run_id: Annotated[int, Field(ge=1, description="The run_id from list_failed_runs.")],
+        last_lines: Annotated[
+            int, Field(ge=1, le=2000, description="How many lines to show from the end of a log.")
+        ] = 200,
+    ) -> RunLogs:
+        """Get the logs of the failed jobs in one GitHub Actions run.
+
+        Errors are usually near the end. If is_cut is true and the cause is missing,
+        ask again with more last_lines.
+        """
+        name = allowed.require(repository)
+        jobs = await github.list_jobs(name, run_id)
+        failed = [job for job in jobs if job.conclusion in ("failure", "timed_out")]
+
+        job_logs = []
+        for job in failed[:MAX_JOBS_WITH_LOG]:
+            raw = await github.download_job_log(name, job.id)
+            # A big log takes a moment. In a thread, it does not block the server or the time limit.
+            prepared = await anyio.to_thread.run_sync(
+                partial(prepare_log, raw, last_lines=last_lines), abandon_on_cancel=True
+            )
+            job_logs.append(
+                JobLog(
+                    job_id=job.id,
+                    name=job.name,
+                    url=job.html_url,
+                    failed_steps=[
+                        step.name
+                        for step in job.steps
+                        if step.conclusion in ("failure", "timed_out")
+                    ],
+                    total_lines=prepared.total_lines,
+                    is_cut=prepared.is_cut,
+                    log=prepared.text,
+                )
+            )
+        return RunLogs(
+            repository=name, run_id=run_id, total_failed_jobs=len(failed), failed_jobs=job_logs
         )
 
     return server
