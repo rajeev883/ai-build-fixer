@@ -47,9 +47,9 @@ def write_report(report: Report) -> str:
         f"Used:  {report.usage.model_calls} model calls, "
         f"${report.usage.cost_usd:.4f} at the normal price",
     ]
-    return "\n".join(_printable(line) for line in lines)
+    return "\n".join(printable(line) for line in lines)
 
 
-def _printable(text: str) -> str:
+def printable(text: str) -> str:
     """Remove control characters: text from a log or a model could play tricks on a terminal."""
     return "".join(character for character in text if character.isprintable() or character == "\n")

@@ -1,0 +1,125 @@
+"""Takes the waiting jobs, one at a time, and runs the agent: python -m build_fixer.backend.worker
+
+It is a program of its own. So a slow or broken job never stops the backend from
+receiving messages, and each part can be started alone.
+"""
+
+import logging
+import os
+import sys
+from collections.abc import Awaitable, Callable
+
+import anyio
+import anyio.to_thread
+from mcp.shared.exceptions import MCPError
+
+from build_fixer.agent.config import load_config
+from build_fixer.agent.connection import first_error
+from build_fixer.agent.errors import AgentError, LimitReachedError
+from build_fixer.agent.model import create_model
+from build_fixer.agent.report import printable, write_report
+from build_fixer.agent.run import run_agent
+from build_fixer.backend.errors import DatabaseError
+from build_fixer.backend.jobs import JobQueue, TakenJob
+from build_fixer.backend.settings import load_database_settings
+from build_fixer.mcp_server.settings import SettingsError, load_settings
+
+# How long to wait before looking for a new job again
+PAUSE_SECONDS = 5.0
+# One build may take this long. It must be shorter than ABANDONED_AFTER_MINUTES in jobs.py.
+JOB_TIMEOUT_SECONDS = 20 * 60.0
+# A busy AI model or a lost internet connection often works again after a while.
+RETRY_AFTER_SECONDS = 5 * 60
+
+# Gets a job and returns the report as text.
+RunJob = Callable[[TakenJob], Awaitable[str]]
+
+logger = logging.getLogger(__name__)
+
+
+async def work(queue: JobQueue, run_job: RunJob) -> None:
+    """Take jobs until somebody stops the program."""
+    while True:
+        try:
+            found_job = await work_once(queue, run_job)
+        except DatabaseError as error:
+            # The database may only be restarting.
+            logger.error("%s", error)
+            found_job = False
+        if not found_job:
+            await anyio.sleep(PAUSE_SECONDS)
+
+
+async def work_once(
+    queue: JobQueue, run_job: RunJob, *, timeout_seconds: float = JOB_TIMEOUT_SECONDS
+) -> bool:
+    """Do one job. False means that no job is waiting."""
+    job = await anyio.to_thread.run_sync(queue.take)
+    if job is None:
+        return False
+    logger.info("Job %s: run %s of %s, try %s.", job.id, job.run_id, job.repository, job.tries)
+    try:
+        with anyio.fail_after(timeout_seconds):
+            report = await run_job(job)
+    except Exception as error:
+        message, retry_after = _explain(first_error(error))
+        logger.error("Job %s failed. %s", job.id, message)
+        await anyio.to_thread.run_sync(queue.fail, job, message, retry_after)
+    except BaseException:
+        # Somebody pressed Ctrl+C. Give the job back, so the next start can take it at once.
+        queue.fail(job, "The worker was stopped during this job.", 0)
+        raise
+    else:
+        # Show the report first: then it is not lost if the database is down now.
+        print(f"\n{report}\n", flush=True)
+        await anyio.to_thread.run_sync(queue.finish, job, report)
+        logger.info("Job %s is done.", job.id)
+    return True
+
+
+def _explain(error: BaseException) -> tuple[str, int | None]:
+    """What to save, and after how many seconds to try again. None means never."""
+    match error:
+        case LimitReachedError():
+            # Another try would only spend the same money again.
+            return printable(str(error)), None
+        case AgentError() | MCPError():
+            return printable(str(error)), RETRY_AFTER_SECONDS
+        case TimeoutError():
+            return "The agent took too long.", RETRY_AFTER_SECONDS
+        case _:
+            # Only the kind of error: the text of a crash could contain anything.
+            return f"The agent crashed ({type(error).__name__}).", RETRY_AFTER_SECONDS
+
+
+def main() -> None:
+    # A Windows terminal cannot show every character. Show a "?" and do not stop.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    # At its normal level this library prints the address of every request.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    try:
+        # Check everything now, and not only when the first job arrives.
+        config = load_config()
+        model = create_model(config.model, os.environ)
+        load_settings(os.environ)
+        database = load_database_settings(os.environ)
+        queue = JobQueue(database.url, database.password)
+        queue.prepare()
+    except (AgentError, SettingsError, DatabaseError) as error:
+        sys.exit(f"Problem: {error}")
+
+    async def run_job(job: TakenJob) -> str:
+        return write_report(await run_agent(config, model, os.environ, job.repository, job.run_id))
+
+    print("The worker waits for jobs. Press Ctrl+C to stop.", flush=True)
+    try:
+        anyio.run(work, queue, run_job)
+    except KeyboardInterrupt:
+        sys.exit("Stopped.")
+
+
+if __name__ == "__main__":
+    main()

@@ -71,10 +71,20 @@ def read_event(event: str | None, body: bytes, allowed: AllowedRepositories) -> 
         repository = allowed.require(message.repository.full_name)
     except RepositoryNotAllowedError:
         return Ignored("repository is not in the allowed list")
+    source = run.head_repository
+    is_own_code = source is not None and source.id == message.repository.id
+    reason = why_no_job(is_own_code, run.head_branch)
+    if reason is not None:
+        return Ignored(reason)
+    return Job(repository=repository, run_id=run.id, run_attempt=run.run_attempt)
+
+
+def why_no_job(is_own_code: bool, branch: str | None) -> str | None:
+    """Why a failed build must not get a job, or None if it should get one."""
     # Anybody can make a copy (a fork) and send a pull request from it. Strangers must not
     # be able to start the agent and use up its budget.
-    if run.head_repository is None or run.head_repository.id != message.repository.id:
-        return Ignored("code comes from another repository")
-    if run.head_branch is None or run.head_branch.startswith(FIX_BRANCH_PREFIX):
-        return Ignored("no branch, or a branch of the agent itself")
-    return Job(repository=repository, run_id=run.id, run_attempt=run.run_attempt)
+    if not is_own_code:
+        return "code comes from another repository"
+    if branch is None or branch.startswith(FIX_BRANCH_PREFIX):
+        return "no branch, or a branch of the agent itself"
+    return None

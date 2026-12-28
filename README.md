@@ -2,7 +2,7 @@
 
 An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safely, and opens a pull request for a person to approve.
 
-> **Status: stage 3 is done.** The agent explains a failed build and proves it with lines from the log. It also writes a small fix and tests it in the sandbox. Stage 4 has started: the backend can receive messages about failed builds and save them as jobs. The agent does not work on these jobs yet, and it does not open pull requests yet.
+> **Status: stage 3 is done.** The agent explains a failed build and proves it with lines from the log. It also writes a small fix and tests it in the sandbox. Stage 4 has started: the backend receives messages about failed builds, and a worker runs the agent for each one. It does not open pull requests yet.
 
 ## How it will work
 
@@ -224,7 +224,9 @@ python -m uv run --env-file .env pytest -m live -s
 
 ## Backend
 
-The backend is a small web server. GitHub sends it a message (a webhook) when a build ends, and it saves a job for each failed build. Nothing works on the jobs yet: that is the next part of stage 4.
+The backend is a small web server. GitHub sends it a message (a webhook) when a build ends, and it saves a job for each failed build. The [worker](#worker) then does the jobs.
+
+When the backend starts, it also asks GitHub for failed builds that it missed, for example because the PC was off. It looks at the newest 30 failed builds of each repository. Builds from before its very first start get no job.
 
 | Guard | What it does | Code |
 | --- | --- | --- |
@@ -249,6 +251,39 @@ python -m uv run --env-file .env python -m build_fixer.backend
 ```
 
 Press Ctrl+C to stop the backend. `docker compose stop` stops the database and keeps the jobs.
+
+## Worker
+
+The worker takes one waiting job at a time, runs the [agent](#agent) and saves its report in the database. It is a program of its own, so a slow job never stops the backend from receiving messages.
+
+| Situation | What happens |
+| --- | --- |
+| The agent finishes | The job is `done`, also if the agent found no cause or no fix. The report says so |
+| Groq or GitHub has a problem, or the agent crashes | The job waits 5 minutes and gets one more try. After that it is `failed` |
+| The agent reaches its limit of model calls or cost | The job is `failed` at once, because another try would cost the same again |
+| A job takes longer than 20 minutes | It is stopped, and gets one more try |
+| Somebody presses Ctrl+C | The job goes back to the queue. This counts as a try |
+| The PC turns off during a job | After 30 minutes, the job gets one more try |
+
+Each try has its own limits, so one build can cost at most two times the limits in `config/agent.toml`.
+
+To start it, open a second terminal in the project folder and run:
+
+```
+python -m uv run --env-file .env python -m build_fixer.backend.worker
+```
+
+To see the last ten jobs:
+
+```
+docker compose exec database psql -U build_fixer -c "SELECT id, run_id, status, tries, error FROM jobs ORDER BY id DESC LIMIT 10"
+```
+
+To read the report of job 1:
+
+```
+docker compose exec database psql -U build_fixer -At -c "SELECT report FROM jobs WHERE id = 1"
+```
 
 ## AI model
 

@@ -22,6 +22,10 @@ MAX_LOG_BYTES = 10_000_000
 MAX_ARCHIVE_BYTES = 20_000_000
 
 
+class SourceRepository(BaseModel):
+    full_name: str
+
+
 class WorkflowRun(BaseModel):
     """The fields we use from one GitHub Actions run. GitHub sends many more."""
 
@@ -34,6 +38,8 @@ class WorkflowRun(BaseModel):
     event: str
     created_at: datetime
     html_url: str
+    # Where the code comes from. It is empty if that repository was deleted.
+    head_repository: SourceRepository | None = None
 
 
 class WorkflowRunPage(BaseModel):
