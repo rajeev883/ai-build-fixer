@@ -23,6 +23,7 @@ dependencies = [
     { name = "mcp" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic" },
+    { name = "pyjwt", extra = ["crypto"] },
     { name = "uvicorn" },
 ]
 
@@ -51,6 +52,7 @@ requires-dist = [
     { name = "mcp", specifier = ">=2.4.1" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.11" },
     { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "pyjwt", extras = ["crypto"], specifier = ">=2.15.1" },
     { name = "uvicorn", specifier = ">=0.58.0" },
 ]
 provides-extras = ["bedrock"]

@@ -83,6 +83,20 @@ def refuse_huge_archive(archive: bytes) -> None:
         raise GitHubError("GitHub sent an archive that cannot be read.") from error
 
 
+def to_file_bytes(text: str, original: bytes) -> bytes:
+    """Turn the new text of a file into bytes, with the line ends of the original.
+
+    read_file does not show the line break at the end or the line ends of Windows, so this puts
+    them back. Otherwise the fix would change more than it says.
+    """
+    content = text.encode()
+    if original.endswith(b"\n") and not content.endswith(b"\n"):
+        content += b"\n"
+    if b"\r\n" in original:
+        content = content.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    return content
+
+
 def replace_file(archive: bytes, path: str, text: str) -> bytes:
     """Return a copy of the archive in which one file has another text.
 
@@ -98,13 +112,7 @@ def replace_file(archive: bytes, path: str, text: str) -> bytes:
             file = old.extractfile(member) if member.isfile() else None
             if file is not None and member.name.partition("/")[2] == path:
                 original = file.read()
-                content = text.encode()
-                # read_file does not show the line break at the end or the line ends of Windows,
-                # so put them back. Otherwise the fix would change more than it says.
-                if original.endswith(b"\n") and not content.endswith(b"\n"):
-                    content += b"\n"
-                if b"\r\n" in original:
-                    content = content.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+                content = to_file_bytes(text, original)
                 member.size = len(content)
                 file = io.BytesIO(content)
                 was_replaced = True

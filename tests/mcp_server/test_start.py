@@ -33,6 +33,7 @@ async def test_a_client_can_start_the_server(tmp_path: Path) -> None:
         "search_code",
         "get_recent_changes",
         "run_tests_in_sandbox",
+        "open_fix_pull_request",
     }
     assert refused.is_error
 

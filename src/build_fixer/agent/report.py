@@ -39,6 +39,10 @@ def write_report(report: Report) -> str:
             for reason in report.no_fix_reasons
             for number, line in enumerate(reason.expandtabs(4).split("\n"))
         ]
+    if report.pull_request_url:
+        lines += ["", f"Pull request: {report.pull_request_url}"]
+    elif report.no_pull_request_reason:
+        lines += ["", f"No pull request. {report.no_pull_request_reason}"]
     lines += [
         "",
         "A person must check this. The cause can be wrong, and tests do not find every mistake."

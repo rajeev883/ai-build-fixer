@@ -7,10 +7,7 @@ from pydantic import BaseModel, Field, ValidationError
 from build_fixer.backend.errors import WebhookError
 from build_fixer.mcp_server.allowed import AllowedRepositories
 from build_fixer.mcp_server.errors import RepositoryNotAllowedError
-
-# Our own fixes will be on branches that start with this. If one of them fails, the agent
-# must not fix its own fix, because that could go on forever.
-FIX_BRANCH_PREFIX = "build-fixer/"
+from build_fixer.mcp_server.github_app import FIX_BRANCH_PREFIX
 
 # The largest number that fits into the database column.
 MAX_ID = 2**63 - 1
@@ -85,6 +82,7 @@ def why_no_job(is_own_code: bool, branch: str | None) -> str | None:
     # be able to start the agent and use up its budget.
     if not is_own_code:
         return "code comes from another repository"
+    # If a fix fails, the agent must not fix its own fix, because that could go on forever.
     if branch is None or branch.startswith(FIX_BRANCH_PREFIX):
         return "no branch, or a branch of the agent itself"
     return None

@@ -91,6 +91,13 @@ class RecentChanges(BaseModel):
     changes: list[Change]
 
 
+class FixPullRequest(BaseModel):
+    repository: str
+    number: int
+    url: str
+    is_new: bool = Field(description="False if this build already had a pull request.")
+
+
 class SandboxTestResult(BaseModel):
     repository: str
     step: Literal["install", "tests"] = Field(

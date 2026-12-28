@@ -2,7 +2,7 @@
 
 An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safely, and opens a pull request for a person to approve.
 
-> **Status: stage 3 is done.** The agent explains a failed build and proves it with lines from the log. It also writes a small fix and tests it in the sandbox. Stage 4 has started: the backend receives messages about failed builds, and a worker runs the agent for each one. It does not open pull requests yet.
+> **Status: stage 3 is done.** The agent explains a failed build and proves it with lines from the log. It also writes a small fix and tests it in the sandbox. Stage 4 has started: the backend receives messages about failed builds, and a worker runs the agent for each one. If the tests prove the fix, it opens a pull request for a person to review. This whole way was not yet tried with the real GitHub App and the real AI model.
 
 ## How it will work
 
@@ -57,7 +57,7 @@ These rules are the design. Each one will be linked to its code and tests as it 
 
 ## MCP server
 
-The MCP server is the only way the agent reaches GitHub. It changes nothing there.
+The MCP server is the only way the agent reaches GitHub. Only one tool can change something there, and only after a fix is proven.
 
 | Tool | What it does |
 | --- | --- |
@@ -67,6 +67,7 @@ The MCP server is the only way the agent reaches GitHub. It changes nothing ther
 | `search_code` | Finds the lines of code that contain a text |
 | `get_recent_changes` | Shows the last commits and what they changed |
 | `run_tests_in_sandbox` | Runs the tests of one commit in a closed Docker container, see [Sandbox](#sandbox) |
+| `open_fix_pull_request` | Opens a pull request with a proven fix, see [Pull requests](#pull-requests) |
 
 These guards protect the tools:
 
@@ -222,6 +223,27 @@ The normal tests use a fake model. These two tests ask the real one, with neutra
 python -m uv run --env-file .env pytest -m live -s
 ```
 
+## Pull requests
+
+The worker opens a pull request if the agent has a fix and the tests have proven it. The command `python -m build_fixer.agent` never does. The AI model does not know the tool: only normal code can call it.
+
+The pull request asks to merge a new branch, `build-fixer/run-...`, into the branch that failed. It shows the cause, the log lines, the fix and both test results. **A person reviews and merges it.**
+
+| Guard | What it does | Code |
+| --- | --- | --- |
+| Proof | The MCP server remembers what its own sandbox has shown. The tests of this commit must fail without the change and pass with exactly this change | `server.py` |
+| No merge | The program has no function for merging and none that changes an existing branch | `github_app.py` |
+| Protected files | Checked a second time, also here | `server.py` |
+| Same code | Refused if the branch has newer commits than the failed build, or if the build is not a failed one any more | `server.py` |
+| One for each build | A build that already has a pull request does not get another one, also after it was closed | `github_app.py` |
+| Small, short-lived key | A new key for each pull request. It works for one repository, only for contents and pull requests, and is deleted right after | `github_app.py` |
+| Workflow files | The App has no permission for them, so GitHub itself refuses such a change | GitHub |
+| Marked text | Text from the model and the log stands inside code marks, so it cannot add links, pictures or messages to people | `pull_request.py` |
+
+**Good to know:** the permission to write contents would also allow merging. GitHub has no smaller one for creating a branch. So the main branch of the repository also needs a rule that asks for the approval of a person.
+
+Without the GitHub App, everything else still works, and the report says why there is no pull request.
+
 ## Backend
 
 The backend is a small web server. GitHub sends it a message (a webhook) when a build ends, and it saves a job for each failed build. The [worker](#worker) then does the jobs.
@@ -338,6 +360,8 @@ The first run also creates a `.venv` folder with the right versions of the tools
 | --- | --- | --- |
 | `ALLOWED_REPOSITORIES` | Yes | Repositories the tools may read, as `owner/name`, separated by commas |
 | `GITHUB_TOKEN` | Yes | Read-only token with the repository permissions Actions and Contents. `get_run_logs` does not work without it, not even for a public repository |
+| `GITHUB_APP_ID` | For pull requests | Number of the GitHub App, from its settings page |
+| `GITHUB_APP_PRIVATE_KEY_PATH` | For pull requests | Where the private key file of the App is. Write the path with `/`, and keep the file outside this folder |
 | `AUDIT_LOG_PATH` | No | Where the audit log goes. Empty means `logs/audit.jsonl` |
 | `GROQ_API_KEY` | For the agent | Key for the AI model on Groq |
 | `AWS_REGION` | Only for Bedrock | AWS region of the model |

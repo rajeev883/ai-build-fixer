@@ -1,4 +1,6 @@
-"""Takes the waiting jobs, one at a time, and runs the agent: python -m build_fixer.backend.worker
+"""Takes the waiting jobs, one at a time: python -m build_fixer.backend.worker
+
+It runs the agent for each job, and opens a pull request if the tests have proven the fix.
 
 It is a program of its own. So a slow or broken job never stops the backend from
 receiving messages, and each part can be started alone.
@@ -104,7 +106,7 @@ def main() -> None:
         # Check everything now, and not only when the first job arrives.
         config = load_config()
         model = create_model(config.model, os.environ)
-        load_settings(os.environ)
+        settings = load_settings(os.environ)
         database = load_database_settings(os.environ)
         queue = JobQueue(database.url, database.password)
         queue.prepare()
@@ -112,8 +114,18 @@ def main() -> None:
         sys.exit(f"Problem: {error}")
 
     async def run_job(job: TakenJob) -> str:
-        return write_report(await run_agent(config, model, os.environ, job.repository, job.run_id))
+        report = await run_agent(
+            config,
+            model,
+            os.environ,
+            job.repository,
+            job.run_id,
+            may_open_pull_request=True,
+        )
+        return write_report(report)
 
+    if settings.app_id is None:
+        print("The GitHub App is not set up, so the worker only writes reports.")
     print("The worker waits for jobs. Press Ctrl+C to stop.", flush=True)
     try:
         anyio.run(work, queue, run_job)
