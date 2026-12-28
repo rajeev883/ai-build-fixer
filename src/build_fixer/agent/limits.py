@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from build_fixer.agent.config import Limits
+from build_fixer.agent.errors import LimitReachedError
 
 
 @dataclass(frozen=True)
@@ -19,4 +20,7 @@ def check_limits(usage: Usage, limits: Limits) -> None:
 
     This runs before every model call. The rules are the tests in tests/agent/test_limits.py.
     """
-    raise NotImplementedError("Rajeev writes this function")
+    if usage.model_calls >= limits.max_model_calls:
+        raise LimitReachedError(f"Stopped: all {limits.max_model_calls} model calls are used.")
+    if usage.cost_usd >= limits.max_cost_usd:
+        raise LimitReachedError(f"Stopped: the cost limit of ${limits.max_cost_usd} is reached.")
