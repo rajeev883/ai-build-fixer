@@ -26,5 +26,9 @@ class GitHubError(ToolError):
     """GitHub refused the request, could not be reached, or sent an answer we cannot use."""
 
 
+class SandboxFailedError(ToolError):
+    """The sandbox could not do its work, for example because Docker is not running."""
+
+
 class ToolTimeoutError(ToolError):
     """The tool took too long and was stopped."""

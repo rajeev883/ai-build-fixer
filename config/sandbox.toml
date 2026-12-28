@@ -1,0 +1,21 @@
+# Settings of the Docker sandbox: what it may use, and what it runs.
+# The command comes only from this file. The AI model and the logs cannot change it.
+
+[limits]
+# Memory for one container. Only one container runs at a time.
+memory_mb = 1024
+# How many processor cores it may use.
+cpus = 1.0
+# A program that starts copies of itself without end is stopped here.
+max_processes = 256
+# Space for temporary files. It counts as memory too.
+temp_mb = 256
+# How long each step may take.
+install_seconds = 180
+test_seconds = 120
+
+[project]
+# Runs in the top folder of the repository. No cache, because the disk is read-only.
+test_command = ["pytest", "-p", "no:cacheprovider"]
+# The folder that holds the Python packages. "." means the top folder.
+source_folder = "src"

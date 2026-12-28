@@ -1,0 +1,13 @@
+# The small project that the Docker tests run in the sandbox.
+# Its build backend is a trap: it must never run, because the install step has internet.
+[build-system]
+requires = []
+build-backend = "trap"
+backend-path = ["."]
+
+[project]
+name = "trap-shop"
+version = "1.0.0"
+requires-python = ">=3.13"
+# A very small package, to test that packages are installed.
+dependencies = ["iniconfig==2.3.0"]

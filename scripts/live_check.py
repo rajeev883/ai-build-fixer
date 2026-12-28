@@ -5,11 +5,14 @@ Run it in the project folder, after you fill in .env:
     python -m uv run --env-file .env python scripts/live_check.py
 
 It uses the first repository in ALLOWED_REPOSITORIES, which needs at least one failed run.
+Add --sandbox at the end to also run the tests of that repository in Docker, two times:
+with the code of the newest failed run, and with the default branch.
 It only reads. The normal tests do not need it: they use a fake GitHub.
 """
 
 import os
 import sys
+from functools import partial
 from typing import Any
 
 import anyio
@@ -34,7 +37,24 @@ async def call(client: Client, tool: str, arguments: dict[str, Any]) -> dict[str
     return answer
 
 
-async def check(repository: str) -> None:
+async def check_sandbox(client: Client, repository: str, broken_commit: str) -> None:
+    base = {"repository": repository}
+    print("Running the tests in the sandbox, two times. This can take a few minutes.")
+    for name, arguments, expected in (
+        ("the broken build", base | {"ref": broken_commit}, "failed"),
+        ("the default branch", base, "passed"),
+    ):
+        result = await call(client, "run_tests_in_sandbox", arguments)
+        if (result["step"], result["outcome"]) != ("tests", expected):
+            raise CheckError(
+                f"run_tests_in_sandbox: {name} should have {expected}, but the step "
+                f"{result['step']} ended with {result['outcome']}.\n{result['output']}"
+            )
+        last_line = result["output"].splitlines()[-1].strip("= ")
+        print(f"OK  run_tests_in_sandbox: {name} {expected}, as it should: {last_line}")
+
+
+async def check(repository: str, *, with_sandbox: bool) -> None:
     # The server runs as a separate program, exactly as an MCP client would start it.
     server = StdioServerParameters(
         command=sys.executable, args=["-m", "build_fixer.mcp_server"], env=dict(os.environ)
@@ -68,6 +88,9 @@ async def check(repository: str) -> None:
             raise CheckError("A repository outside the allowed list was not refused.")
         print("OK  A repository outside the allowed list was refused")
 
+        if with_sandbox:
+            await check_sandbox(client, repository, run["commit_sha"])
+
 
 def first_error(error: BaseException) -> BaseException:
     """The MCP client packs an error into groups. Unpack the error itself."""
@@ -83,7 +106,11 @@ def main() -> None:
         sys.exit(f"Settings problem: {error}")
     print(f"Token: {'found' if settings.github_token else 'not set'}")
     try:
-        anyio.run(check, settings.allowed_repositories[0])
+        anyio.run(
+            partial(
+                check, settings.allowed_repositories[0], with_sandbox="--sandbox" in sys.argv[1:]
+            )
+        )
     except* (CheckError, MCPError) as group:
         sys.exit(f"FAILED  {first_error(group)}")
     print("All tools work.")
