@@ -1,0 +1,22 @@
+# The database for this computer. Start it with: docker compose up -d --wait database
+services:
+  database:
+    # PostgreSQL 18.7. The fingerprint makes sure that it is always the same image.
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    environment:
+      POSTGRES_USER: build_fixer
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Fill in DATABASE_PASSWORD in the file .env}
+    ports:
+      # Only programs on this computer can reach it.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - database:/var/lib/postgresql
+    mem_limit: 256m
+    healthcheck:
+      # The address matters: during its first start, the database does not answer there yet.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "build_fixer"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  database:

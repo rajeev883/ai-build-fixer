@@ -2,7 +2,7 @@
 
 An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safely, and opens a pull request for a person to approve.
 
-> **Status: stage 3 is done.** The agent explains a failed build and proves it with lines from the log. It also writes a small fix and tests it in the sandbox. It does not open pull requests yet. That comes in stage 4.
+> **Status: stage 3 is done.** The agent explains a failed build and proves it with lines from the log. It also writes a small fix and tests it in the sandbox. Stage 4 has started: the backend can receive messages about failed builds and save them as jobs. The agent does not work on these jobs yet, and it does not open pull requests yet.
 
 ## How it will work
 
@@ -37,6 +37,7 @@ These rules are the design. Each one will be linked to its code and tests as it 
 | `src/build_fixer/backend/` | Webhook, queue and approval | 4 |
 | `tests/` | Automatic tests | 0 onwards |
 | `config/` | Model, price and limits of the agent, and limits of the sandbox | 2, 3 |
+| `compose.yaml` | Starts the database on this computer | 4 |
 | `scripts/` | Small programs to run by hand | 1 onwards |
 | `evaluation/` | 30 builds broken on purpose, and the results | 5 |
 | `infra/` | Monitoring, Terraform and Kubernetes | 6, 7 |
@@ -221,6 +222,34 @@ The normal tests use a fake model. These two tests ask the real one, with neutra
 python -m uv run --env-file .env pytest -m live -s
 ```
 
+## Backend
+
+The backend is a small web server. GitHub sends it a message (a webhook) when a build ends, and it saves a job for each failed build. Nothing works on the jobs yet: that is the next part of stage 4.
+
+| Guard | What it does | Code |
+| --- | --- | --- |
+| Signature | Refuses every message that is not signed with our secret, before reading it | `signature.py` |
+| Size limit | Refuses messages over 25 MB, the most that GitHub sends | `app.py` |
+| Allowed list | Ignores repositories that are not in `ALLOWED_REPOSITORIES` | `webhook.py` |
+| No strangers | Ignores builds with code from a copy (a fork) of the repository | `webhook.py` |
+| No endless loop | Ignores branches that start with `build-fixer/`, which will hold the agent's own fixes | `webhook.py` |
+| No duplicates | The database refuses a second job for the same attempt of a build | `jobs.py` |
+| Local only | The server and the database can be reached only from this computer | `__main__.py`, `compose.yaml` |
+
+The files are in `src/build_fixer/backend/`, and their tests are in `tests/backend/`.
+
+To start it, open Docker Desktop, fill in `.env` (see [Settings and secrets](#settings-and-secrets)) and run these in the project folder:
+
+```
+docker compose up -d --wait database
+```
+
+```
+python -m uv run --env-file .env python -m build_fixer.backend
+```
+
+Press Ctrl+C to stop the backend. `docker compose stop` stops the database and keeps the jobs.
+
 ## AI model
 
 `config/agent.toml` is the one place that names the AI model, its price, the limits for one build and how much text the model may see. To use another model, change that file and not the code.
@@ -243,7 +272,7 @@ python -m uv run --env-file .env python scripts/model_check.py
 
 ## Automatic checks
 
-GitHub runs six checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/checks.yml`.
+GitHub runs seven checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/checks.yml`.
 
 | Check | Tool | What it looks for |
 | --- | --- | --- |
@@ -252,6 +281,7 @@ GitHub runs six checks on every pull request and on every change to the main bra
 | Tests | pytest | Code that does not do what the tests expect |
 | Tests on Windows | pytest | The same tests on Windows, because the project runs on a Windows PC |
 | Sandbox | pytest, Docker | Ways out of the sandbox, tried in real containers |
+| Database | pytest, PostgreSQL | Mistakes in the job queue, tried on a real database |
 | Secret scan | Gitleaks | Keys and passwords in any commit, old ones included |
 
 You do not need to run them on your own computer. If you want to, install [uv](https://docs.astral.sh/uv/) once with `python -m pip install uv`, then run these in the project folder:
@@ -263,11 +293,11 @@ python -m uv run mypy
 python -m uv run pytest
 ```
 
-The first run also creates a `.venv` folder with the right versions of the tools. `ruff format` tidies the files for you. The secret scan runs only on GitHub. The sandbox tests need Docker: `python -m uv run pytest -m docker`.
+The first run also creates a `.venv` folder with the right versions of the tools. `ruff format` tidies the files for you. The secret scan runs only on GitHub. The sandbox tests need Docker: `python -m uv run pytest -m docker`. The database tests need the running database: `python -m uv run --env-file .env pytest -m database`.
 
 ## Settings and secrets
 
-`.env.example` lists the names of the settings the project will need. Stages 1 and 2 use these:
+`.env.example` lists the names of the settings the project will need. These are in use:
 
 | Setting | Needed? | What it is |
 | --- | --- | --- |
@@ -276,6 +306,9 @@ The first run also creates a `.venv` folder with the right versions of the tools
 | `AUDIT_LOG_PATH` | No | Where the audit log goes. Empty means `logs/audit.jsonl` |
 | `GROQ_API_KEY` | For the agent | Key for the AI model on Groq |
 | `AWS_REGION` | Only for Bedrock | AWS region of the model |
+| `GITHUB_WEBHOOK_SECRET` | For the backend | Random text of at least 32 characters. GitHub signs its messages with it |
+| `DATABASE_PASSWORD` | For the backend | Password of the database. It is set at the first start of the database |
+| `DATABASE_URL` | No | Address of the database. Empty means the one that `compose.yaml` starts |
 
 Copy `.env.example` to `.env` and put the real values in `.env`. Git ignores `.env`, so it stays on your computer. Never put a real key in `.env.example`, in code or in a screenshot.
 

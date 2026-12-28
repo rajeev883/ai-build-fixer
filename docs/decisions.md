@@ -330,8 +330,58 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 
 **Other option:** run only the tests that failed. It is faster, but it would not notice that the fix breaks something else.
 
-## Still open
+### 30. PostgreSQL is the queue, without Redis
 
-### Do we need Redis?
+**Date:** 2026-12-28
 
-PostgreSQL can also handle a small job queue, which would mean one less program running on an 8 GB PC. **To be decided in stage 4.**
+**Choice:** the jobs are rows in a PostgreSQL table. We do not use Redis.
+
+**Why:** we need PostgreSQL anyway to keep the results. It can also hand out one job at a time (`FOR UPDATE SKIP LOCKED`, which its documentation names for tables that work like a queue). A saved job survives a restart, and the 8 GB PC runs one program less.
+
+**Good to know:** we expect a few builds a day. With thousands of jobs a second, a separate queue would make sense.
+
+**Other option:** Redis. It is very fast and common for queues, but it is one more program to run, protect and explain.
+
+### 31. The signature is checked before anything else
+
+**Date:** 2026-12-28
+
+**Choice:** GitHub signs each message with a secret that only GitHub and we know. `check_signature()` checks the raw message before our code reads it as JSON.
+
+**Why:** anybody who finds the address can send a message. Without this check, a stranger could start the agent. The check needs the message exactly as it arrived, because one different space gives another signature.
+
+**Good to know:** a valid old message can be sent again. The database then finds that the build already has a job.
+
+**Other option:** accept only the network addresses of GitHub. They can change, and through smee.io all messages come from another address.
+
+### 32. One job for each attempt of a build
+
+**Date:** 2026-12-28
+
+**Choice:** the table refuses a second row with the same repository, build and attempt.
+
+**Why:** the same message can arrive twice. The rule is in the database, so it also holds when two messages arrive at the same moment. If a person starts the build again and it fails again, it gets a new job.
+
+**Other option:** look for the job first, then save it. Two messages at the same moment could both find nothing, and both would save.
+
+### 33. Some failed builds get no job
+
+**Date:** 2026-12-28
+
+**Choice:** the backend ignores builds of repositories outside the allowed list, builds with code from a copy of the repository (a fork), and builds of branches that start with `build-fixer/`.
+
+**Why:** the sample app is public, so anybody can send a pull request from a fork. That must not use up our budget. The branches `build-fixer/` will hold the agent's own fixes. If it tried to fix those, it could go on forever.
+
+**Good to know:** the agent does not help outside contributors. For a public project with many of them, a person could start it by hand.
+
+**Other option:** accept forks with a limit for each day. That is more code, and we do not need it for our sample app.
+
+### 34. A new database connection for each job
+
+**Date:** 2026-12-28
+
+**Choice:** the backend opens a connection, saves the job and closes it. This runs in a thread.
+
+**Why:** it is simple, and it still works after the database was restarted. The library for PostgreSQL, Psycopg, cannot use its async form with the normal event loop of Windows, and a thread avoids that problem.
+
+**Other option:** a pool of open connections. It is faster for many messages, but we get only a few a day.
