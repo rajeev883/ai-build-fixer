@@ -21,5 +21,9 @@ class ToolFailedError(AgentError):
     """A tool of the MCP server refused or failed. The message is the server's own."""
 
 
+class ProtectedFileError(AgentError):
+    """A safety rule forbids the agent to change this file."""
+
+
 class LimitReachedError(AgentError):
     """The agent used all the model calls or all the money it may use for one build."""

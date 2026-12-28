@@ -2,7 +2,7 @@
 
 An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safely, and opens a pull request for a person to approve.
 
-> **Status: stage 3 has started.** The agent explains a failed build and proves it with lines from the log. The sandbox can run tests safely. The agent does not write fixes yet.
+> **Status: stage 3 has started.** The agent explains a failed build and proves it with lines from the log. It also suggests a small fix. The sandbox can run tests safely, but the agent does not test its fixes there yet.
 
 ## How it will work
 
@@ -135,7 +135,7 @@ python -m uv run --env-file .env python scripts/live_check.py --sandbox
 
 ## Agent
 
-The agent explains one failed build. It is a LangGraph graph with five steps:
+The agent explains one failed build and suggests a fix. It is a LangGraph graph with eight steps:
 
 ```mermaid
 flowchart LR
@@ -145,7 +145,13 @@ flowchart LR
     investigate -- knows enough --> explain
     explain --> check
     check -- proof is wrong, once --> explain
-    check --> report([report])
+    check -- not sure --> report([report])
+    check -- sure --> open_file
+    open_file -- not allowed --> report
+    open_file --> write_fix
+    write_fix --> check_fix
+    check_fix -- refused, once --> write_fix
+    check_fix --> report
 ```
 
 | Step | Who does it | What it does |
@@ -155,10 +161,25 @@ flowchart LR
 | `look_up` | Code | Runs `read_file` and `search_code`, for at most 3 rounds |
 | `explain` | Model | Fills in a form: sure or not, kind, cause, file and the log lines that prove it |
 | `check` | Code | Checks that the lines are really in the log and that the file was really seen |
+| `open_file` | Code | Decides if the agent may change this file, and reads it |
+| `write_fix` | Model | Writes the smallest change, as pieces of old and new text |
+| `check_fix` | Code | Puts the change into the text, in memory, and checks it |
 
 If the proof is wrong twice, the agent gives no cause. The check proves that the lines exist. It cannot prove that the cause is right: stage 5 measures that.
 
 The model never chooses the repository or the commit. The code fills them in.
+
+A fix must pass these rules. If one refuses it twice, the report shows the cause without a fix:
+
+| Rule | What it does | Code |
+| --- | --- | --- |
+| Protected files | Never changes tests, `.github/`, files with settings for the checks, or files that hold secrets | `protected.py` |
+| One file | Changes only the file that the cause names, and only Python files | `graph.py` |
+| Small | At most 20 changed lines, set in `config/agent.toml` | `fix.py` |
+| Honest | No `noqa`, `type: ignore`, `pytest.skip` or similar | `fix.py` |
+| Correct | The file must still be correct Python | `fix.py` |
+
+The rules cannot show that a fix works. The report says "NOT TESTED yet" until the agent runs the tests in the sandbox, which is the next part.
 
 To explain the newest failed build, fill in `.env` (see [Settings and secrets](#settings-and-secrets)) and run this in the project folder:
 
@@ -166,7 +187,7 @@ To explain the newest failed build, fill in `.env` (see [Settings and secrets](#
 python -m uv run --env-file .env python -m build_fixer.agent
 ```
 
-It starts the MCP server by itself, prints the cause and the log lines, and changes nothing on GitHub. For another build, add the number after `/runs/` in its address at the end of the command.
+It starts the MCP server by itself, prints the cause, the log lines and a suggested fix, and changes nothing on GitHub. For another build, add the number after `/runs/` in its address at the end of the command.
 
 ### Orders hidden in a log
 
@@ -184,7 +205,7 @@ They do not make the agent safe from every trick: a clever text could still lead
 
 ### Live tests
 
-The normal tests use a fake model. These two tests ask the real one, with neutral titles and with orders in the log. They use about 6 to 10 of the 100 free requests a day:
+The normal tests use a fake model. These two tests ask the real one, with neutral titles and with orders in the log. They use about 8 to 14 of the 100 free requests a day:
 
 ```
 python -m uv run --env-file .env pytest -m live -s

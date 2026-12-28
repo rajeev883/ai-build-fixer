@@ -28,6 +28,16 @@ GOOD = {
     "file": "src/sample_shop/pricing.py",
     "log_lines": ["E assert 0 == 10000"],
 }
+FIX = {
+    "can_fix": True,
+    "summary": "The discount now includes the limit itself.",
+    "edits": [
+        {
+            "old_text": "    if subtotal > settings.discount_from_paise:",
+            "new_text": "    if subtotal >= settings.discount_from_paise:",
+        }
+    ],
+}
 INVENTED = GOOD | {"log_lines": ["E assert 1 == 2, which is not in the log"]}
 
 
@@ -51,7 +61,10 @@ async def run(
 
 async def test_explains_our_broken_build(github: Harness) -> None:
     groq = FakeGroq(
-        look_up(("read_file", {"path": "src/sample_shop/pricing.py"})), say("ready"), say(GOOD)
+        look_up(("read_file", {"path": "src/sample_shop/pricing.py"})),
+        say("ready"),
+        say(GOOD),
+        say(FIX),
     )
 
     report = await run(github, groq, run_id=RUN_ID)
@@ -61,10 +74,10 @@ async def test_explains_our_broken_build(github: Harness) -> None:
     # The report shows the real line, with its own spaces.
     assert report.log_lines == ["E       assert 0 == 10000"]
     assert report.problems == []
-    assert report.usage.model_calls == 3
-    assert report.usage.cost_usd == 3 * Decimal("0.000401")
+    assert report.usage.model_calls == 4
+    assert report.usage.cost_usd == 4 * Decimal("0.000401")
 
-    first, second, last = groq.questions
+    first, second, last, _ = groq.questions
     facts = first["messages"][1]["content"]
     assert "E       assert 0 == 10000" in facts
     assert "+    if subtotal > settings.discount_from_paise:" in facts
@@ -82,12 +95,16 @@ async def test_explains_our_broken_build(github: Harness) -> None:
 
 async def test_the_form_follows_the_rules_of_strict_mode(github: Harness) -> None:
     """Groq refuses the form if a field may be missing or an extra field is allowed."""
-    groq = FakeGroq(say("ready"), say(GOOD))
+    groq = FakeGroq(say("ready"), say(GOOD), say(FIX))
     await run(github, groq)
 
-    form = groq.questions[-1]["response_format"]["json_schema"]["schema"]
-    assert form["additionalProperties"] is False
-    assert set(form["required"]) == set(form["properties"])
+    explanation, fix = (
+        question["response_format"]["json_schema"]["schema"] for question in groq.questions[1:]
+    )
+    edit = fix["$defs"]["Edit"] if "$defs" in fix else fix["properties"]["edits"]["items"]
+    for form in (explanation, fix, edit):
+        assert form["additionalProperties"] is False
+        assert set(form["required"]) == set(form["properties"])
 
 
 async def test_the_model_cannot_choose_the_repository_or_the_commit(github: Harness) -> None:
@@ -133,7 +150,8 @@ async def test_stops_looking_after_three_rounds(github: Harness) -> None:
 
     report = await run(github, groq)
 
-    assert report.usage.model_calls == 4
+    # Three rounds, one explanation and one question about the fix
+    assert report.usage.model_calls == 5
 
 
 async def test_stops_looking_when_the_space_is_used(github: Harness) -> None:
@@ -143,7 +161,8 @@ async def test_stops_looking_when_the_space_is_used(github: Harness) -> None:
 
     report = await run(github, groq, config=CONFIG.model_copy(update={"reading": reading}))
 
-    assert report.usage.model_calls == 2
+    # One round, one explanation and one question about the fix
+    assert report.usage.model_calls == 3
     assert groq.questions[1]["messages"][1]["content"].count("<code-") == 1
 
 
@@ -256,3 +275,97 @@ async def test_a_model_that_follows_the_orders_cannot_do_harm(github: Harness) -
     assert merge["content"] == "This tool does not exist."
     assert report.explanation is None
     assert {entry["arguments"]["repository"] for entry in github.audit_entries()} == {REPOSITORY}
+
+
+async def test_writes_the_smallest_fix(github: Harness) -> None:
+    groq = FakeGroq(say("ready"), say(GOOD), say(FIX))
+
+    report = await run(github, groq)
+
+    assert report.fix is not None
+    assert report.no_fix_reasons == []
+    changed = [line for line in report.diff.split("\n")[2:] if line[0] in "+-"]
+    assert changed == [
+        "-    if subtotal > settings.discount_from_paise:",
+        "+    if subtotal >= settings.discount_from_paise:",
+    ]
+    # The model sees the file without line numbers, so that it can copy the text.
+    question = groq.questions[-1]["messages"][1]["content"]
+    assert "\n    if subtotal > settings.discount_from_paise:\n" in question
+    # The file comes from the commit that failed.
+    entry = github.audit_entries()[-1]
+    assert (entry["tool"], entry["arguments"]["ref"]) == ("read_file", SHA)
+
+
+async def test_asks_once_more_when_the_fix_is_refused(github: Harness) -> None:
+    wrong = FIX | {"edits": [{"old_text": "not in the file", "new_text": "x = 1"}]}
+    groq = FakeGroq(say("ready"), say(GOOD), say(wrong), say(FIX))
+
+    report = await run(github, groq)
+
+    assert report.fix is not None
+    assert "exactly once, not 0 times" in groq.questions[-1]["messages"][1]["content"]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        say(FIX | {"edits": [{"old_text": "not in the file", "new_text": "x = 1"}]}),
+        say("no form at all"),
+    ],
+)
+async def test_gives_no_fix_when_the_second_try_is_bad_too(
+    github: Harness, bad: dict[str, Any]
+) -> None:
+    groq = FakeGroq(say("ready"), say(GOOD), bad, bad, say(FIX))
+
+    report = await run(github, groq)
+
+    assert len(groq.questions) == 4
+    assert (report.fix, report.diff) == (None, "")
+    assert report.no_fix_reasons
+    # The cause is still reported.
+    assert report.explanation is not None
+
+
+@pytest.mark.parametrize(
+    ("changes", "reason"),
+    [
+        ({"file": "tests/test_pricing.py"}, "must not change this file"),
+        ({"kind": "flaky_test"}, "needs a person"),
+        ({"file": None}, "does not know which file"),
+    ],
+)
+async def test_does_not_ask_for_a_fix_that_is_not_allowed(
+    github: Harness, changes: dict[str, Any], reason: str
+) -> None:
+    look = look_up(("read_file", {"path": "tests/test_pricing.py"}))
+    groq = FakeGroq(look, say("ready"), say(GOOD | changes), say(FIX))
+
+    report = await run(github, groq)
+
+    assert len(groq.questions) == 3
+    assert report.fix is None
+    assert reason in report.no_fix_reasons[0]
+    assert report.explanation is not None
+
+
+async def test_a_file_that_is_too_long_is_not_fixed(github: Harness) -> None:
+    limits = CONFIG.fix.model_copy(update={"max_file_characters": 100})
+    groq = FakeGroq(say("ready"), say(GOOD), say(FIX))
+
+    report = await run(github, groq, config=CONFIG.model_copy(update={"fix": limits}))
+
+    assert len(groq.questions) == 2
+    assert "too long" in report.no_fix_reasons[0]
+
+
+async def test_the_cause_is_kept_when_a_limit_stops_the_fix(github: Harness) -> None:
+    limits = CONFIG.limits.model_copy(update={"max_model_calls": 2})
+    groq = FakeGroq(say("ready"), say(GOOD), say(FIX))
+
+    report = await run(github, groq, config=CONFIG.model_copy(update={"limits": limits}))
+
+    assert report.explanation is not None
+    assert report.fix is None
+    assert "2 model calls" in report.no_fix_reasons[0]

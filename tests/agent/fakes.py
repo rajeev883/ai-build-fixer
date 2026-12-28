@@ -94,8 +94,14 @@ def say(content: str | dict[str, Any]) -> dict[str, Any]:
     return {"role": "assistant", "content": text}
 
 
+NO_FIX = {"can_fix": False, "summary": "There is no fix.", "edits": []}
+
+
 class FakeGroq:
-    """Gives the prepared answers one after the other, and keeps the questions."""
+    """Gives the prepared answers one after the other, and keeps the questions.
+
+    After the last one, it says that it has no fix. So only tests about fixes must prepare one.
+    """
 
     def __init__(self, *answers: dict[str, Any] | httpx.Response) -> None:
         self._answers = list(answers)
@@ -109,7 +115,7 @@ class FakeGroq:
 
     def _answer(self, request: httpx.Request) -> httpx.Response:
         self.questions.append(json.loads(request.content))
-        answer = self._answers.pop(0)
+        answer = self._answers.pop(0) if self._answers else say(NO_FIX)
         if isinstance(answer, httpx.Response):
             return answer
         reason = "tool_calls" if "tool_calls" in answer else "stop"

@@ -11,6 +11,7 @@ import pytest
 from build_fixer.agent.connection import first_error, open_tools
 from build_fixer.agent.errors import ToolFailedError
 from build_fixer.agent.explanation import Explanation, Kind
+from build_fixer.agent.fix import Fix
 from build_fixer.agent.graph import Report
 from build_fixer.agent.limits import Usage
 from build_fixer.agent.report import write_report
@@ -18,7 +19,13 @@ from build_fixer.agent.report import write_report
 PROJECT_ROOT = Path(__file__).parents[2]
 
 
-def report(explanation: Explanation | None, *lines: str, problems: list[str]) -> Report:
+def report(
+    explanation: Explanation | None,
+    *lines: str,
+    problems: list[str],
+    fix: Fix | None = None,
+    no_fix_reasons: tuple[str, ...] = (),
+) -> Report:
     return Report(
         run_id=1,
         title="Update pricing",
@@ -26,6 +33,9 @@ def report(explanation: Explanation | None, *lines: str, problems: list[str]) ->
         explanation=explanation,
         log_lines=list(lines),
         problems=problems,
+        fix=fix,
+        diff="-    if a > b:\n+    if a >= b:" if fix else "",
+        no_fix_reasons=list(no_fix_reasons),
         usage=Usage(3, Decimal("0.0012034")),
     )
 
@@ -51,6 +61,23 @@ def test_shows_the_cause_and_the_proof() -> None:
     assert "3 model calls, $0.0012" in text
     # This code would clear the terminal.
     assert "\x1b" not in text
+
+
+def test_shows_the_fix_and_says_that_it_is_not_tested() -> None:
+    fix = Fix(can_fix=True, summary="It includes the limit.", edits=[])
+
+    text = write_report(report(explanation(is_sure=True), problems=[], fix=fix))
+
+    assert "Suggested fix, NOT TESTED yet:\nIt includes the limit." in text
+    assert "  -    if a > b:\n  +    if a >= b:" in text
+
+
+def test_says_why_there_is_no_fix() -> None:
+    text = write_report(
+        report(explanation(is_sure=True), problems=[], no_fix_reasons=("It is a test.",))
+    )
+
+    assert "No fix:\n  - It is a test." in text
 
 
 def test_says_clearly_when_there_is_no_answer() -> None:
