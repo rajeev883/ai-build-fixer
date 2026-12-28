@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `scripts/live_check.py`, which tries every tool on the real GitHub.
 - The tests now also run on Windows.
 - Stage 1 is done: on 2026-12-28, all five tools passed the live test on a Windows PC with a read-only token.
+- `config/agent.toml`: one file for the AI model, its price and the limits for one build.
+- Connection to Groq, with a prepared but not yet tried option for Amazon Bedrock.
+- A count of model calls and cost for each build, checked before every call.
+- `scripts/model_check.py`, which asks the real model one short question.
 
 ### Fixed
 

@@ -1,0 +1,25 @@
+# Settings of the agent: which AI model it uses, what the model costs, and when it must stop.
+# Keys never go in this file. They go in .env, which Git ignores.
+
+[model]
+# "groq" or "bedrock". Bedrock costs money and needs an extra package, see README.md.
+provider = "groq"
+name = "openai/gpt-oss-120b"
+# Longest answer the model may write. Its thinking counts too.
+max_output_tokens = 2000
+# How long to wait for one answer.
+timeout_seconds = 60
+# How often to try again when the provider is busy or cannot be reached.
+max_retries = 2
+
+[price]
+# US dollars for one million tokens. Change them whenever you change the model.
+# From https://console.groq.com/docs/model/openai/gpt-oss-120b on 2026-12-28.
+# Groq's free plan charges nothing. We count this price anyway, so the limit below works.
+input_per_million_usd = 0.33
+output_per_million_usd = 0.71
+
+[limits]
+# For one failed build. The agent stops at the first limit it reaches.
+max_model_calls = 10
+max_cost_usd = 0.03

@@ -148,6 +148,30 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 
 **Other option:** remove secrets from code too. It is safer for secrets, but the fixes would often be wrong.
 
+### 14. One config file for the model, with Groq first
+
+**Date:** 2026-12-28
+
+**Choice:** `config/agent.toml` names the model, its price and the limits. We start with `openai/gpt-oss-120b` on Groq, through the `langchain-groq` package.
+
+**Why:** changing the model needs no change in the code. Groq has a free plan, and LangGraph works with LangChain models. Keys stay in `.env`, so the config file can be public.
+
+**Good to know:** Amazon Bedrock is prepared as an extra package, but it was never run against AWS, because it costs money. `langchain-groq` also installs LangSmith, which can record every prompt on another company's server. It does that only if somebody switches it on with a setting such as `LANGSMITH_TRACING`, so we never set it.
+
+**Other option:** calling Groq's API directly. That is fewer packages, but we would have to write the connection to LangGraph and to every other provider ourselves.
+
+### 15. Limits for each build, checked in code
+
+**Date:** 2026-12-28
+
+**Choice:** every question to the model goes through `Budget.ask()`. It checks the limits first, then counts the call and its cost. A build may use 10 model calls and $0.03.
+
+**Why:** a model can ignore a prompt that says "stop", but it cannot skip code. We count the normal price even on the free plan, so the numbers stay honest and the limit already works when we use a paid plan. If the provider does not say how many tokens were used, the agent stops.
+
+**Good to know:** the cost of a call is known only after it. The last call can therefore go a little over the cost limit, but no further call is made. When Groq is busy, its library tries again by itself, at most 2 times, and our count sees that as one call.
+
+**Other option:** estimate the tokens before each call. It would never go over, but the estimate needs one more package and is different for every model.
+
 ## Still open
 
 ### Do we need Redis?
