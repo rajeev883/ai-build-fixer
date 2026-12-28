@@ -13,5 +13,13 @@ class ModelError(AgentError):
     """The AI model refused the request, could not be reached, or sent an unusable answer."""
 
 
+class BadAnswerError(ModelError):
+    """The model tried, but its answer does not have the form we asked for."""
+
+
+class ToolFailedError(AgentError):
+    """A tool of the MCP server refused or failed. The message is the server's own."""
+
+
 class LimitReachedError(AgentError):
     """The agent used all the model calls or all the money it may use for one build."""

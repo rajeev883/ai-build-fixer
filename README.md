@@ -95,9 +95,38 @@ To try every tool on the real GitHub, run this. It only reads:
 python -m uv run --env-file .env python scripts/live_check.py
 ```
 
+## Agent
+
+The agent explains one failed build. It is a LangGraph graph with five steps:
+
+```mermaid
+flowchart LR
+    collect --> investigate
+    investigate -- wants to see code --> look_up
+    look_up --> investigate
+    investigate -- knows enough --> explain
+    explain --> check
+    check -- proof is wrong, once --> explain
+    check --> report([report])
+```
+
+| Step | Who does it | What it does |
+| --- | --- | --- |
+| `collect` | Code | Gets the failed build, the log of the failed step and the last changes |
+| `investigate` | Model | Decides which code it needs to see |
+| `look_up` | Code | Runs `read_file` and `search_code`, for at most 3 rounds |
+| `explain` | Model | Fills in a form: sure or not, kind, cause, file and the log lines that prove it |
+| `check` | Code | Checks that the lines are really in the log and that the file was really seen |
+
+If the proof is wrong twice, the agent gives no cause. The check proves that the lines exist. It cannot prove that the cause is right: stage 5 measures that.
+
+The model never chooses the repository or the commit. The code fills them in.
+
+There is no command to start the agent yet. It comes in the next pull request.
+
 ## AI model
 
-`config/agent.toml` is the one place that names the AI model, its price and the limits for one build. To use another model, change that file and not the code.
+`config/agent.toml` is the one place that names the AI model, its price, the limits for one build and how much text the model may see. To use another model, change that file and not the code.
 
 | Guard | What it does | Code |
 | --- | --- | --- |

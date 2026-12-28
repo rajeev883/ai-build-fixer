@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Connection to Groq, with a prepared but not yet tried option for Amazon Bedrock.
 - A count of model calls and cost for each build, checked before every call.
 - `scripts/model_check.py`, which asks the real model one short question.
+- The agent, built with LangGraph. It explains a failed build, and normal code checks that its proof is really in the log. It has no command to start it yet.
 
 ### Fixed
 
