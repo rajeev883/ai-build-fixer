@@ -1,7 +1,6 @@
 """The MCP server and its tools."""
 
 import time
-from datetime import datetime
 from functools import partial
 from typing import Annotated, Any
 
@@ -11,16 +10,38 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
 from mcp.types import CallToolResult, InputRequiredResult, ToolAnnotations
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from build_fixer.mcp_server.allowed import AllowedRepositories
 from build_fixer.mcp_server.audit import AuditLog, Outcome
-from build_fixer.mcp_server.errors import RepositoryNotAllowedError, ToolTimeoutError
+from build_fixer.mcp_server.code import (
+    holds_secrets,
+    refuse_secret_file,
+    search_archive,
+    shorten,
+    split_lines,
+)
+from build_fixer.mcp_server.errors import RefusedError, ToolTimeoutError
 from build_fixer.mcp_server.github import GitHubClient
 from build_fixer.mcp_server.logs import prepare_log
+from build_fixer.mcp_server.results import (
+    MAX_JOBS_WITH_LOG,
+    Change,
+    ChangedFile,
+    FailedRun,
+    FailedRuns,
+    FileText,
+    JobLog,
+    RecentChanges,
+    RunLogs,
+    SearchMatch,
+    SearchMatches,
+)
 
 TOOL_TIMEOUT_SECONDS = 30.0
-MAX_JOBS_WITH_LOG = 5
+MAX_TEXT_CHARACTERS = 60_000
+MAX_CHANGED_FILES = 30
+MAX_MESSAGE_CHARACTERS = 1_000
 
 INSTRUCTIONS = (
     "Read-only tools for finding out why a GitHub Actions build failed. "
@@ -33,41 +54,15 @@ Repository = Annotated[
 ]
 
 
-class FailedRun(BaseModel):
-    run_id: int
-    attempt: int
-    workflow: str | None
-    title: str
-    branch: str | None
-    commit_sha: str
-    event: str
-    created_at: datetime
-    url: str
-
-
-class FailedRuns(BaseModel):
-    repository: str
-    total_failed: int = Field(description="All matching failed runs, also those not listed here.")
-    runs: list[FailedRun]
-
-
-class JobLog(BaseModel):
-    job_id: int
-    name: str
-    url: str | None
-    failed_steps: list[str]
-    total_lines: int
-    is_cut: bool = Field(description="True if the start of the log is not shown.")
-    log: str = Field(description="The end of the log. Secrets are replaced by [REMOVED].")
-
-
-class RunLogs(BaseModel):
-    repository: str
-    run_id: int
-    total_failed_jobs: int = Field(
-        description=f"All failed jobs. Only the first {MAX_JOBS_WITH_LOG} are listed."
-    )
-    failed_jobs: list[JobLog]
+Ref = Annotated[
+    str | None,
+    Field(
+        min_length=1,
+        max_length=255,
+        description="Branch, tag or commit. For a failed run, use its commit_sha. "
+        "Without it, the default branch is used.",
+    ),
+]
 
 
 class GuardedServer(MCPServer):
@@ -104,7 +99,7 @@ class GuardedServer(MCPServer):
             message = type(error.__cause__).__name__
             raise
         except ToolError as error:
-            refused = isinstance(error.__cause__, RepositoryNotAllowedError)
+            refused = isinstance(error.__cause__, RefusedError)
             outcome = "refused" if refused else "error"
             message = str(error)
             raise
@@ -202,5 +197,110 @@ def create_server(
         return RunLogs(
             repository=name, run_id=run_id, total_failed_jobs=len(failed), failed_jobs=job_logs
         )
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True))
+    async def read_file(
+        repository: Repository,
+        path: Annotated[
+            str,
+            Field(max_length=1000, description="Such as src/app.py. Empty lists the top folder."),
+        ],
+        ref: Ref = None,
+        first_line: Annotated[int, Field(ge=1, description="Where to start reading.")] = 1,
+        max_lines: Annotated[
+            int, Field(ge=1, le=1000, description="How many lines to read.")
+        ] = 300,
+    ) -> FileText:
+        """Read a text file. For a folder, the text lists what is in it."""
+        name = allowed.require(repository)
+        refuse_secret_file(path)
+        lines = split_lines(await github.read_file(name, path, ref=ref))
+        wanted = lines[first_line - 1 :][:max_lines]
+
+        # Leave out whole lines, so the model never sees half a line of code.
+        shown: list[str] = []
+        characters = 0
+        for line in wanted:
+            characters += len(line) + 1
+            if characters > MAX_TEXT_CHARACTERS:
+                break
+            shown.append(line)
+        return FileText(
+            repository=name,
+            path=path,
+            first_line=first_line,
+            total_lines=len(lines),
+            is_cut=first_line - 1 + len(shown) < len(lines),
+            text="\n".join(shown),
+        )
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True))
+    async def search_code(
+        repository: Repository,
+        text: Annotated[
+            str,
+            Field(
+                min_length=2,
+                max_length=200,
+                pattern=r"^[^\r\n]*\S[^\r\n]*$",
+                description="Text inside one line, such as a function name. Not a pattern.",
+            ),
+        ],
+        ref: Ref = None,
+        limit: Annotated[int, Field(ge=1, le=100, description="How many lines to list.")] = 30,
+    ) -> SearchMatches:
+        """Find the lines of code that contain a text. Upper and lower case do not matter."""
+        name = allowed.require(repository)
+        archive = await github.download_archive(name, ref=ref)
+        result = await anyio.to_thread.run_sync(
+            partial(search_archive, archive, text, limit=limit), abandon_on_cancel=True
+        )
+        return SearchMatches(
+            repository=name,
+            total_matches=result.total_matches,
+            matches=[
+                SearchMatch(path=path, line_number=number, line=line)
+                for path, number, line in result.matches
+            ],
+            skipped_files=result.skipped_files,
+        )
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True))
+    async def get_recent_changes(
+        repository: Repository,
+        ref: Ref = None,
+        limit: Annotated[int, Field(ge=1, le=10, description="How many commits to show.")] = 3,
+    ) -> RecentChanges:
+        """Show the last commits and what they changed, newest first."""
+        name = allowed.require(repository)
+        changes = []
+        # All diffs share one limit. The newest commits come first, because they matter most.
+        characters_left = MAX_TEXT_CHARACTERS
+        for commit in await github.list_commits(name, ref=ref, limit=limit):
+            files = []
+            for file in commit.files[:MAX_CHANGED_FILES]:
+                diff = None if holds_secrets(file.filename) else file.patch
+                shown = None if diff is None else diff[:characters_left]
+                characters_left -= len(shown or "")
+                files.append(
+                    ChangedFile(
+                        path=file.filename,
+                        status=file.status,
+                        added_lines=file.additions,
+                        removed_lines=file.deletions,
+                        diff=shown,
+                        is_cut=shown is None or shown != file.patch,
+                    )
+                )
+            changes.append(
+                Change(
+                    commit_sha=commit.sha,
+                    message=shorten(commit.commit.message, MAX_MESSAGE_CHARACTERS),
+                    created_at=commit.commit.committer.date,
+                    total_files=len(commit.files),
+                    files=files,
+                )
+            )
+        return RecentChanges(repository=name, changes=changes)
 
     return server

@@ -40,7 +40,7 @@ select = ["E", "F", "I", "UP", "B", "S"]
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "scripts"]
 
 [tool.pytest]
 testpaths = ["tests"]

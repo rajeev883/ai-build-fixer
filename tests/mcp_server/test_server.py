@@ -1,83 +1,22 @@
 """Tests that call the tools through a real MCP client. Only GitHub is replaced by a fake."""
 
-import json
-from collections.abc import Callable
-from pathlib import Path
 from typing import Any
 
-import anyio
 import httpx2
 import pytest
-from mcp import Client
-from mcp.types import CallToolResult, TextContent
+from harness import DATA, REPOSITORY, Harness, text
 
 from build_fixer.mcp_server import github as github_module
 from build_fixer.mcp_server import logs
-from build_fixer.mcp_server.allowed import AllowedRepositories
-from build_fixer.mcp_server.audit import AuditLog
-from build_fixer.mcp_server.github import GitHubClient
-from build_fixer.mcp_server.server import create_server
 
 pytestmark = pytest.mark.anyio
 
-REPOSITORY = "rajeev883/build-fixer-sample-app"
-# Selected fields of GitHub's real answer about our build broken on purpose.
-DATA = Path(__file__).parent / "data"
-FAILED_RUNS = (DATA / "failed_runs.json").read_bytes()
 JOBS = (DATA / "jobs.json").read_bytes()
 JOB_LOG = (DATA / "tests_job.log").read_bytes()
 
 RUN_ID = 52233996492
 FAILED_JOB_ID = 161528024352
 LOG_ADDRESS = "https://logs.example.com/tests-job.log?signature=abc"
-
-Answer = Callable[[httpx2.Request], httpx2.Response]
-
-
-@pytest.fixture
-def anyio_backend() -> str:
-    return "asyncio"
-
-
-class Harness:
-    """The MCP server, a fake GitHub and the audit log, ready for one test."""
-
-    def __init__(self, audit_path: Path) -> None:
-        self.audit_path = audit_path
-        self.requests: list[httpx2.Request] = []
-        self.answer: Answer = lambda request: httpx2.Response(200, content=FAILED_RUNS)
-        self.delay_seconds = 0.0
-        self.timeout_seconds = 5.0
-
-    async def _fake_github(self, request: httpx2.Request) -> httpx2.Response:
-        self.requests.append(request)
-        await anyio.sleep(self.delay_seconds)
-        return self.answer(request)
-
-    async def call(self, tool: str, arguments: dict[str, Any]) -> CallToolResult:
-        transport = httpx2.MockTransport(self._fake_github)
-        async with GitHubClient("test-value", transport=transport) as github:
-            server = create_server(
-                github=github,
-                allowed=AllowedRepositories([REPOSITORY]),
-                audit_log=AuditLog(self.audit_path),
-                timeout_seconds=self.timeout_seconds,
-            )
-            async with Client(server) as client:
-                return await client.call_tool(tool, arguments)
-
-    def audit_entries(self) -> list[dict[str, Any]]:
-        lines = self.audit_path.read_text(encoding="utf-8").splitlines()
-        return [json.loads(line) for line in lines]
-
-
-@pytest.fixture
-def harness(tmp_path: Path) -> Harness:
-    return Harness(tmp_path / "logs" / "audit.jsonl")
-
-
-def text(result: CallToolResult) -> str:
-    return "\n".join(part.text for part in result.content if isinstance(part, TextContent))
 
 
 async def test_lists_the_failed_run(harness: Harness) -> None:
@@ -394,7 +333,7 @@ async def test_explains_an_expired_log_address(logs_harness: Harness) -> None:
     result = await logs_harness.call("get_run_logs", {"repository": REPOSITORY, "run_id": RUN_ID})
 
     assert result.is_error
-    assert "Could not download the log (status 403)" in text(result)
+    assert "The download failed (status 403)" in text(result)
 
 
 async def test_get_run_logs_refuses_other_repositories(logs_harness: Harness) -> None:

@@ -2,7 +2,7 @@
 
 An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safely, and opens a pull request for a person to approve.
 
-> **Status: stage 1 (MCP server).** The server can list failed builds and read their logs. The agent does not exist yet.
+> **Status: stage 1 (MCP server).** The server has all its read-only tools. It still needs a live test on a PC. The agent does not exist yet.
 
 ## How it will work
 
@@ -36,6 +36,7 @@ These rules are the design. Each one will be linked to its code and tests as it 
 | `src/build_fixer/sandbox/` | Runs tests in an isolated Docker container | 3 |
 | `src/build_fixer/backend/` | Webhook, queue and approval | 4 |
 | `tests/` | Automatic tests | 0 onwards |
+| `scripts/` | Small programs to run by hand | 1 onwards |
 | `evaluation/` | 30 builds broken on purpose, and the results | 5 |
 | `infra/` | Monitoring, Terraform and Kubernetes | 6, 7 |
 | `docs/` | Decisions and other documents | 0 onwards |
@@ -60,6 +61,9 @@ The MCP server is the only way the agent reaches GitHub. It only reads.
 | --- | --- |
 | `list_failed_runs` | Lists the GitHub Actions runs that ended in failure, newest first |
 | `get_run_logs` | Shows the end of the log of each failed job in one run, with the secrets removed |
+| `read_file` | Reads a text file, or lists what is in a folder |
+| `search_code` | Finds the lines of code that contain a text |
+| `get_recent_changes` | Shows the last commits and what they changed |
 
 These guards protect the tools:
 
@@ -69,6 +73,8 @@ These guards protect the tools:
 | Typed inputs | Refuses missing or wrong inputs | `server.py` |
 | Time limit | Stops a tool after 30 seconds, and one request to GitHub after 10 seconds without an answer | `server.py`, `github.py` |
 | Clear errors | Says what went wrong in simple words. The text of a crash is never shown to the model | `errors.py`, `github.py` |
+| Safe paths | Refuses paths with `..`, which could lead out of the repository | `code.py` |
+| Secret files | Does not show files that usually hold secrets, such as `.env` and `*.pem` | `code.py` |
 | Secret removal | Replaces secrets in a log with `[REMOVED]`. It finds known forms only, so it cannot promise to find every secret | `redact.py`, `logs.py` |
 | Audit log | Writes one line for every call, also for refused and failed calls, to `logs/audit.jsonl` | `audit.py` |
 
@@ -81,6 +87,12 @@ python -m uv run --env-file .env python -m build_fixer.mcp_server
 ```
 
 It then waits for an MCP client, such as our agent, to connect. On its own it shows nothing more. Press Ctrl+C to stop it.
+
+To try every tool on the real GitHub, run this. It only reads:
+
+```
+python -m uv run --env-file .env python scripts/live_check.py
+```
 
 ## Automatic checks
 
@@ -111,7 +123,7 @@ The first run also creates a `.venv` folder with the right versions of the tools
 | Setting | Needed? | What it is |
 | --- | --- | --- |
 | `ALLOWED_REPOSITORIES` | Yes | Repositories the tools may read, as `owner/name`, separated by commas |
-| `GITHUB_TOKEN` | Recommended | Read-only token. Without it, only public repositories work, with a low request limit |
+| `GITHUB_TOKEN` | Recommended | Read-only token with the repository permissions Actions and Contents. Without it, only public repositories work, with a low request limit |
 | `AUDIT_LOG_PATH` | No | Where the audit log goes. Empty means `logs/audit.jsonl` |
 
 Copy `.env.example` to `.env` and put the real values in `.env`. Git ignores `.env`, so it stays on your computer. Never put a real key in `.env.example`, in code or in a screenshot.

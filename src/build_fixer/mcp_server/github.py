@@ -1,5 +1,6 @@
 """A small read-only GitHub client. It only sends GET requests."""
 
+import base64
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -7,15 +8,18 @@ from types import TracebackType
 from typing import Self
 
 import httpx2
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, RootModel, ValidationError
 
+from build_fixer.mcp_server.code import to_url_path
 from build_fixer.mcp_server.errors import GitHubError
 
 API_URL = "https://api.github.com"
 API_VERSION = "2026-03-10"
 REQUEST_TIMEOUT_SECONDS = 10.0
 PAGE_SIZE = 100
+JSON_FORMAT = "application/vnd.github+json"
 MAX_LOG_BYTES = 10_000_000
+MAX_ARCHIVE_BYTES = 20_000_000
 
 
 class WorkflowRun(BaseModel):
@@ -55,12 +59,58 @@ class JobPage(BaseModel):
     jobs: list[Job]
 
 
+class ContentEntry(BaseModel):
+    name: str
+    type: str
+
+
+class Content(BaseModel):
+    """A file or a folder. A file has content, a folder has entries."""
+
+    type: str
+    encoding: str | None = None
+    content: str | None = None
+    entries: list[ContentEntry] = []
+
+
+class CommitListItem(BaseModel):
+    # The SHA goes into the next web address, so it must really be one.
+    sha: str = Field(pattern=r"^[0-9a-f]{40,64}$")
+
+
+class CommitList(RootModel[list[CommitListItem]]):
+    pass
+
+
+class Committer(BaseModel):
+    date: datetime
+
+
+class CommitText(BaseModel):
+    message: str
+    committer: Committer
+
+
+class CommitFile(BaseModel):
+    filename: str
+    status: str
+    additions: int
+    deletions: int
+    patch: str | None = None
+
+
+class CommitDetails(BaseModel):
+    sha: str
+    commit: CommitText
+    files: list[CommitFile] = []
+
+
 class GitHubClient:
     def __init__(
         self, token: str | None, *, transport: httpx2.AsyncBaseTransport | None = None
     ) -> None:
         headers = {
-            "Accept": "application/vnd.github+json",
+            "Accept": JSON_FORMAT,
             "User-Agent": "ai-build-fixer",
             "X-GitHub-Api-Version": API_VERSION,
         }
@@ -74,7 +124,8 @@ class GitHubClient:
             follow_redirects=False,
             transport=transport,
         )
-        # Logs are stored on another server. This second client never sends our token there.
+        # Logs and archives are stored on other servers.
+        # This second client never sends our token there.
         self._downloads = httpx2.AsyncClient(
             headers={"User-Agent": "ai-build-fixer"},
             timeout=REQUEST_TIMEOUT_SECONDS,
@@ -124,25 +175,82 @@ class GitHubClient:
     async def download_job_log(self, repository: str, job_id: int) -> bytes:
         """The raw log. It can contain secrets. `repository` must come from the allowed list."""
         path = f"/repos/{repository}/actions/jobs/{job_id}/logs"
+        return await self._download(path, max_bytes=MAX_LOG_BYTES)
+
+    async def download_archive(self, repository: str, *, ref: str | None) -> bytes:
+        """All files at this ref, as a .tar.gz. `repository` must come from the allowed list."""
+        path = f"/repos/{repository}/tarball"
+        if ref is not None:
+            path += "/" + to_url_path(ref)
+        return await self._download(path, max_bytes=MAX_ARCHIVE_BYTES)
+
+    async def read_file(self, repository: str, path: str, *, ref: str | None) -> str:
+        """The text of a file, or a list of names for a folder.
+
+        `repository` must come from the allowed list.
+        """
+        url_path = f"/repos/{repository}/contents"
+        if path:
+            url_path += "/" + to_url_path(path)
+        response = await self._get(
+            url_path,
+            {} if ref is None else {"ref": ref},
+            # With this format, GitHub describes files and folders in the same way.
+            accept="application/vnd.github.object+json",
+        )
+        content = _parse(Content, response)
+        if content.type == "dir":
+            names = [
+                f"{entry.name}/" if entry.type == "dir" else entry.name for entry in content.entries
+            ]
+            return "\n".join(names)
+        if content.type != "file" or content.content is None:
+            raise GitHubError("This is not a file or a folder.")
+        if content.encoding != "base64":
+            raise GitHubError("This file is larger than 1 MB, so it cannot be read.")
+        raw = base64.b64decode(content.content)
+        if b"\0" in raw:
+            raise GitHubError("This is not a text file.")
+        return raw.decode("utf-8", errors="replace")
+
+    async def list_commits(
+        self, repository: str, *, ref: str | None, limit: int
+    ) -> list[CommitDetails]:
+        """Newest first, with the changed files. `repository` must come from the allowed list."""
+        params: dict[str, str | int] = {"per_page": limit}
+        if ref is not None:
+            params["sha"] = ref
+        response = await self._get(f"/repos/{repository}/commits", params)
+        # The list has no changed files, so each commit needs a request of its own.
+        return [
+            _parse(CommitDetails, await self._get(f"/repos/{repository}/commits/{commit.sha}", {}))
+            for commit in _parse(CommitList, response).root
+        ]
+
+    async def _download(self, path: str, *, max_bytes: int) -> bytes:
         async with _explain_network_errors(), self._http.stream("GET", path) as response:
             if response.status_code != httpx2.codes.FOUND:
                 _require_ok(response)
-                return await _read_log(response)
+                return await _read_limited(response, max_bytes)
             address = response.headers.get("location", "")
 
-        # GitHub answers with a short-lived address of the log on its storage server.
+        # GitHub answers with a short-lived address on the server that stores the data.
         if not address.startswith("https://"):
             raise GitHubError("GitHub sent an answer in a form we do not know.")
         async with _explain_network_errors(), self._downloads.stream("GET", address) as response:
+            if response.status_code == httpx2.codes.NOT_FOUND:
+                raise GitHubError(_explain(response))
             if response.status_code != httpx2.codes.OK:
                 raise GitHubError(
-                    f"Could not download the log (status {response.status_code}). Try again later."
+                    f"The download failed (status {response.status_code}). Try again later."
                 )
-            return await _read_log(response)
+            return await _read_limited(response, max_bytes)
 
-    async def _get(self, path: str, params: Mapping[str, str | int]) -> httpx2.Response:
+    async def _get(
+        self, path: str, params: Mapping[str, str | int], *, accept: str = JSON_FORMAT
+    ) -> httpx2.Response:
         async with _explain_network_errors():
-            response = await self._http.get(path, params=params)
+            response = await self._http.get(path, params=params, headers={"Accept": accept})
         _require_ok(response)
         return response
 
@@ -164,13 +272,13 @@ def _parse[Model: BaseModel](model: type[Model], response: httpx2.Response) -> M
         raise GitHubError("GitHub sent an answer in a form we do not know.") from error
 
 
-async def _read_log(response: httpx2.Response) -> bytes:
-    log = bytearray()
+async def _read_limited(response: httpx2.Response, max_bytes: int) -> bytes:
+    data = bytearray()
     async for chunk in response.aiter_bytes():
-        log += chunk
-        if len(log) > MAX_LOG_BYTES:
-            raise GitHubError(f"The log is larger than {MAX_LOG_BYTES // 1_000_000} MB.")
-    return bytes(log)
+        data += chunk
+        if len(data) > max_bytes:
+            raise GitHubError(f"The download is larger than {max_bytes / 1_000_000:g} MB.")
+    return bytes(data)
 
 
 def _require_ok(response: httpx2.Response) -> None:
