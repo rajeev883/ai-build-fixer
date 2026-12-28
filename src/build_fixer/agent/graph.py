@@ -2,10 +2,12 @@
 
     collect -> investigate <-> look_up
                     |
-                 explain <-> check -> open_file -> write_fix <-> check_fix -> end
+                 explain <-> check -> open_file -> test_broken -> write_fix <-> check_fix
+                                                                       ^            |
+                                                                       +-------- test_fix -> end
 
 Only "investigate", "explain" and "write_fix" ask the model. The other steps are normal code.
-After "check" and "open_file", the agent can also stop without a fix.
+After most steps, the agent can also stop without a fix, or with a fix that is not tested.
 """
 
 from dataclasses import dataclass
@@ -44,6 +46,7 @@ from build_fixer.agent.prompts import (
     mark,
     new_boundary,
 )
+from build_fixer.agent.proof import count_tests, find_test_problem, why_not_testable
 from build_fixer.agent.protected import check_protected_file
 from build_fixer.agent.reading import shorten_end, show_changes, show_logs, show_lookup
 from build_fixer.agent.tools import BuildTools
@@ -67,11 +70,16 @@ class Report:
     # The real lines of the log, and not the model's copy of them.
     log_lines: list[str]
     problems: list[str]
-    # A fix that passed our checks. Nobody has run the tests with it yet.
+    # A fix that passed our checks
     fix: Fix | None
     diff: str
     # Why there is no fix. Empty if there is one, or if no cause was found.
     no_fix_reasons: list[str]
+    # The last line of the tests in the sandbox, without and with the fix
+    tests_before: str
+    tests_after: str
+    # Why the fix is not tested. Empty if it is tested and all tests pass, or if there is no fix.
+    not_tested_reason: str
     usage: Usage
 
 
@@ -96,6 +104,11 @@ class State(TypedDict):
     no_fix_reasons: list[str]
     # True if another try to write a fix is useless.
     no_fix_is_final: bool
+    fixed_text: str
+    tests_before: str
+    ran_before: int
+    tests_after: str
+    not_tested_reason: str
 
 
 async def explain_build(
@@ -125,20 +138,28 @@ async def explain_build(
         diff="",
         no_fix_reasons=[],
         no_fix_is_final=False,
+        fixed_text="",
+        tests_before="",
+        ran_before=0,
+        tests_after="",
+        not_tested_reason="",
     )
     end = await _build_graph(_Steps(config, model, tools, budget)).ainvoke(start)
     explanation: Explanation | None = None if end["problems"] else end["explanation"]
-    quotes = explanation.log_lines if explanation else []
+    has_fix = end["fix"] is not None and not end["no_fix_reasons"]
     return Report(
         run_id=end["run"]["run_id"],
         title=end["run"]["title"],
         url=end["run"]["url"],
         explanation=explanation,
-        log_lines=[line for quote in quotes if (line := find_line(quote, end["log"]))],
+        log_lines=_real_lines(explanation, end["log"]),
         problems=end["problems"],
-        fix=None if end["no_fix_reasons"] else end["fix"],
-        diff="" if end["no_fix_reasons"] else end["diff"],
+        fix=end["fix"] if has_fix else None,
+        diff=end["diff"] if has_fix else "",
         no_fix_reasons=end["no_fix_reasons"],
+        tests_before=end["tests_before"],
+        tests_after=end["tests_after"] if has_fix else "",
+        not_tested_reason=end["not_tested_reason"] if has_fix else "",
         usage=budget.usage,
     )
 
@@ -151,17 +172,21 @@ def _build_graph(steps: "_Steps") -> Any:
     graph.add_node("explain", steps.explain)
     graph.add_node("check", steps.check)
     graph.add_node("open_file", steps.open_file)
+    graph.add_node("test_broken", steps.test_broken)
     graph.add_node("write_fix", steps.write_fix)
     graph.add_node("check_fix", steps.check_fix)
+    graph.add_node("test_fix", steps.test_fix)
     graph.add_edge(START, "collect")
     graph.add_edge("collect", "investigate")
     graph.add_conditional_edges("investigate", _after_investigate, ["look_up", "explain"])
     graph.add_conditional_edges("look_up", _after_look_up, ["investigate", "explain"])
     graph.add_edge("explain", "check")
     graph.add_conditional_edges("check", _after_check, ["explain", "open_file", END])
-    graph.add_conditional_edges("open_file", _after_open_file, ["write_fix", END])
+    graph.add_conditional_edges("open_file", _after_open_file, ["test_broken", END])
+    graph.add_edge("test_broken", "write_fix")
     graph.add_conditional_edges("write_fix", _after_write_fix, ["check_fix", END])
-    graph.add_conditional_edges("check_fix", _after_check_fix, ["write_fix", END])
+    graph.add_conditional_edges("check_fix", _after_check_fix, ["write_fix", "test_fix", END])
+    graph.add_conditional_edges("test_fix", _after_test_fix, ["write_fix", END])
     return graph.compile()
 
 
@@ -183,7 +208,7 @@ def _after_check(state: State) -> str:
 
 
 def _after_open_file(state: State) -> str:
-    return END if state["no_fix_reasons"] else "write_fix"
+    return END if state["no_fix_reasons"] else "test_broken"
 
 
 def _after_write_fix(state: State) -> str:
@@ -191,7 +216,17 @@ def _after_write_fix(state: State) -> str:
 
 
 def _after_check_fix(state: State) -> str:
-    return "write_fix" if state["no_fix_reasons"] and state["fix_tries"] < MAX_FIX_TRIES else END
+    if state["no_fix_reasons"]:
+        return _try_again(state)
+    return END if state["not_tested_reason"] else "test_fix"
+
+
+def _after_test_fix(state: State) -> str:
+    return _try_again(state) if state["no_fix_reasons"] else END
+
+
+def _try_again(state: State) -> str:
+    return "write_fix" if state["fix_tries"] < MAX_FIX_TRIES else END
 
 
 class _Steps:
@@ -331,6 +366,20 @@ class _Steps:
             return _no_fix(f"{path} is too long for the agent.")
         return {"file_text": file["text"]}
 
+    async def test_broken(self, state: State) -> dict[str, Any]:
+        """Run the tests without a fix. Only if they fail like the build can they prove a fix."""
+        try:
+            result = await self._tools.call("run_tests_in_sandbox", **self._fixed(state))
+        except ToolFailedError as error:
+            return {"not_tested_reason": str(error)}
+        count = count_tests(result["output"])
+        reason = why_not_testable(result, _real_lines(_sure(state), state["log"]))
+        return {
+            "tests_before": count.summary if count else "",
+            "ran_before": count.ran if count else 0,
+            "not_tested_reason": reason or "",
+        }
+
     async def write_fix(self, state: State) -> dict[str, Any]:
         """Ask for the smallest change in the file that has the mistake."""
         explanation = _sure(state)
@@ -366,7 +415,27 @@ class _Steps:
             return {"no_fix_reasons": ["The fix did not have the right form."]}
         path = _sure(state).file or ""
         applied = apply_fix(fix, path=path, text=state["file_text"], limits=self._fix_limits)
-        return {"diff": applied.diff, "no_fix_reasons": applied.problems}
+        return {
+            "diff": applied.diff,
+            "fixed_text": applied.new_text or "",
+            "no_fix_reasons": applied.problems,
+        }
+
+    async def test_fix(self, state: State) -> dict[str, Any]:
+        """Run the same tests with the fix. Only normal code decides if it works."""
+        changed_file = {"path": _sure(state).file, "text": state["fixed_text"]}
+        try:
+            result = await self._tools.call(
+                "run_tests_in_sandbox", changed_file=changed_file, **self._fixed(state)
+            )
+        except ToolFailedError as error:
+            return {"not_tested_reason": str(error)}
+        problem = find_test_problem(result, ran_before=state["ran_before"])
+        if problem is not None:
+            # The next question starts from the old file, so show what was tried.
+            return {"no_fix_reasons": [f"This change was tried:\n{state['diff']}", problem]}
+        count = count_tests(result["output"])
+        return {"tests_after": count.summary if count else ""}
 
     @staticmethod
     def _fixed(state: State) -> dict[str, Any]:
@@ -378,6 +447,11 @@ def _sure(state: State) -> Explanation:
     explanation = state["explanation"]
     assert explanation is not None  # noqa: S101 - _after_check has checked it
     return explanation
+
+
+def _real_lines(explanation: Explanation | None, log: str) -> list[str]:
+    quotes = explanation.log_lines if explanation else []
+    return [line for quote in quotes if (line := find_line(quote, log))]
 
 
 def _no_fix(reason: str) -> dict[str, Any]:

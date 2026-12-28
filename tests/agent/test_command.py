@@ -25,6 +25,7 @@ def report(
     problems: list[str],
     fix: Fix | None = None,
     no_fix_reasons: tuple[str, ...] = (),
+    not_tested_reason: str = "",
 ) -> Report:
     return Report(
         run_id=1,
@@ -36,6 +37,9 @@ def report(
         fix=fix,
         diff="-    if a > b:\n+    if a >= b:" if fix else "",
         no_fix_reasons=list(no_fix_reasons),
+        tests_before="2 failed, 16 passed",
+        tests_after="" if not_tested_reason else "18 passed",
+        not_tested_reason=not_tested_reason,
         usage=Usage(3, Decimal("0.0012034")),
     )
 
@@ -63,21 +67,38 @@ def test_shows_the_cause_and_the_proof() -> None:
     assert "\x1b" not in text
 
 
-def test_shows_the_fix_and_says_that_it_is_not_tested() -> None:
-    fix = Fix(can_fix=True, summary="It includes the limit.", edits=[])
+FIX = Fix(can_fix=True, summary="It includes the limit.", edits=[])
 
-    text = write_report(report(explanation(is_sure=True), problems=[], fix=fix))
 
-    assert "Suggested fix, NOT TESTED yet:\nIt includes the limit." in text
+def test_shows_the_fix_and_the_tests() -> None:
+    text = write_report(report(explanation(is_sure=True), problems=[], fix=FIX))
+
+    assert "Suggested fix:\nIt includes the limit." in text
     assert "  -    if a > b:\n  +    if a >= b:" in text
+    assert "without the fix: 2 failed, 16 passed\n  with the fix:    18 passed" in text
+    assert "NOT TESTED" not in text
+
+
+def test_says_clearly_that_a_fix_is_not_tested() -> None:
+    text = write_report(
+        report(
+            explanation(is_sure=True),
+            problems=[],
+            fix=FIX,
+            not_tested_reason="Docker is not running.",
+        )
+    )
+
+    assert "This fix is NOT TESTED. Docker is not running." in text
+    assert "with the fix:" not in text
 
 
 def test_says_why_there_is_no_fix() -> None:
     text = write_report(
-        report(explanation(is_sure=True), problems=[], no_fix_reasons=("It is a test.",))
+        report(explanation(is_sure=True), problems=[], no_fix_reasons=("It is a test.\nReally.",))
     )
 
-    assert "No fix:\n  - It is a test." in text
+    assert "No fix:\n  - It is a test.\n    Really." in text
 
 
 def test_says_clearly_when_there_is_no_answer() -> None:

@@ -21,14 +21,27 @@ def write_report(report: Report) -> str:
         lines += ["", "Lines in the log:"]
         lines += [f"  | {line}" for line in report.log_lines]
     if report.fix is not None:
-        lines += ["", "Suggested fix, NOT TESTED yet:", report.fix.summary, ""]
+        lines += ["", "Suggested fix:", report.fix.summary, ""]
         lines += [f"  {line.expandtabs(4)}" for line in report.diff.split("\n")]
+        lines += [""]
+        if report.not_tested_reason:
+            lines += [f"This fix is NOT TESTED. {report.not_tested_reason}"]
+        else:
+            lines += [
+                "Tests in the sandbox:",
+                f"  without the fix: {report.tests_before}",
+                f"  with the fix:    {report.tests_after}",
+            ]
     elif report.no_fix_reasons:
         lines += ["", "No fix:"]
-        lines += [f"  - {reason}" for reason in report.no_fix_reasons]
+        lines += [
+            f"  - {line}" if number == 0 else f"    {line}"
+            for reason in report.no_fix_reasons
+            for number, line in enumerate(reason.expandtabs(4).split("\n"))
+        ]
     lines += [
         "",
-        "A person must check this. The lines are really in the log, but the cause can be wrong."
+        "A person must check this. The cause can be wrong, and tests do not find every mistake."
         if report.log_lines
         else "A person must look at this build.",
         f"Used:  {report.usage.model_calls} model calls, "

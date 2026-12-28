@@ -83,6 +83,37 @@ def refuse_huge_archive(archive: bytes) -> None:
         raise GitHubError("GitHub sent an archive that cannot be read.") from error
 
 
+def replace_file(archive: bytes, path: str, text: str) -> bytes:
+    """Return a copy of the archive in which one file has another text.
+
+    The file must already be there. Call refuse_huge_archive() first.
+    """
+    was_replaced = False
+    result = io.BytesIO()
+    with (
+        tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as old,
+        tarfile.open(fileobj=result, mode="w:gz", compresslevel=1) as new,
+    ):
+        for member in old:
+            file = old.extractfile(member) if member.isfile() else None
+            if file is not None and member.name.partition("/")[2] == path:
+                original = file.read()
+                content = text.encode()
+                # read_file does not show the line break at the end or the line ends of Windows,
+                # so put them back. Otherwise the fix would change more than it says.
+                if original.endswith(b"\n") and not content.endswith(b"\n"):
+                    content += b"\n"
+                if b"\r\n" in original:
+                    content = content.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+                member.size = len(content)
+                file = io.BytesIO(content)
+                was_replaced = True
+            new.addfile(member, file)
+    if not was_replaced:
+        raise GitHubError("The file to change is not in the repository.")
+    return result.getvalue()
+
+
 def search_archive(archive: bytes, text: str, *, limit: int) -> SearchResult:
     """Find the lines that contain the text. Upper and lower case do not matter."""
     result = SearchResult()

@@ -51,7 +51,7 @@ def main() -> None:
     try:
         config = load_config()
         repository = arguments.repository or load_settings(os.environ).allowed_repositories[0]
-        print(f"Reading a failed build of {repository}. This can take a minute or two.", flush=True)
+        print(f"Reading a failed build of {repository}. This can take a few minutes.", flush=True)
         report = anyio.run(explain, config, repository, arguments.run_id)
     except KeyboardInterrupt:
         sys.exit("Stopped.")

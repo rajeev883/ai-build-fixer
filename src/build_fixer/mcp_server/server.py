@@ -11,7 +11,7 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
 from mcp.types import CallToolResult, InputRequiredResult, ToolAnnotations
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from build_fixer.mcp_server.allowed import AllowedRepositories
 from build_fixer.mcp_server.audit import AuditLog, Outcome
@@ -19,6 +19,7 @@ from build_fixer.mcp_server.code import (
     holds_secrets,
     refuse_huge_archive,
     refuse_secret_file,
+    replace_file,
     search_archive,
     shorten,
     split_lines,
@@ -69,6 +70,13 @@ Ref = Annotated[
         "Without it, the default branch is used.",
     ),
 ]
+
+
+class FileChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: str = Field(max_length=1000, description="A file that is already in the repository.")
+    text: str = Field(max_length=MAX_TEXT_CHARACTERS, description="The whole new text.")
 
 
 class GuardedServer(MCPServer):
@@ -325,7 +333,14 @@ def create_server(
         return RecentChanges(repository=name, changes=changes)
 
     @server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))
-    async def run_tests_in_sandbox(repository: Repository, ref: Ref = None) -> SandboxTestResult:
+    async def run_tests_in_sandbox(
+        repository: Repository,
+        ref: Ref = None,
+        changed_file: Annotated[
+            FileChange | None,
+            Field(description="Test the code with this change. Nothing changes on GitHub."),
+        ] = None,
+    ) -> SandboxTestResult:
         """Run the tests of the repository in a closed Docker container.
 
         It takes up to a few minutes. The tests have no internet, no secrets and a read-only disk,
@@ -334,6 +349,11 @@ def create_server(
         name = allowed.require(repository)
         archive = await github.download_archive(name, ref=ref)
         await anyio.to_thread.run_sync(refuse_huge_archive, archive, abandon_on_cancel=True)
+        if changed_file is not None:
+            archive = await anyio.to_thread.run_sync(
+                partial(replace_file, archive, changed_file.path, changed_file.text),
+                abandon_on_cancel=True,
+            )
         try:
             run = await sandbox.run_tests(archive)
         except SandboxError as error:
