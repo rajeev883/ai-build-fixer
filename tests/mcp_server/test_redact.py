@@ -78,6 +78,53 @@ def test_6_removes_private_keys() -> None:
     assert remove_secrets(text) == "before\n[REMOVED]\nbetween\n[REMOVED]\nafter"
 
 
+# More forms that appear in real logs
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        pytest.param("gh" + "u_" + "aB3" * 12, "[REMOVED]", id="github-user-token"),
+        pytest.param("gh" + "r_" + "aB3" * 12, "[REMOVED]", id="github-refresh-token"),
+        pytest.param("AS" + "IA" + "ABCDEFGH23456723", "[REMOVED]", id="aws-temporary-key"),
+        pytest.param(
+            "AWS_SECRET_ACCESS_KEY=" + "fake/pw+1",
+            "AWS_SECRET_ACCESS_KEY=[REMOVED]",
+            id="aws-secret-key",
+        ),
+        pytest.param(
+            '{"password": "' + "fake-pw-1" + '", "debug": true}',
+            '{"password": [REMOVED], "debug": true}',
+            id="json",
+        ),
+        pytest.param(
+            "password='" + "two words" + "' debug",
+            "password=[REMOVED] debug",
+            id="value-with-space",
+        ),
+        pytest.param(
+            "AUTHORIZATION: basic " + "ZmFrZQ==", "AUTHORIZATION: basic [REMOVED]", id="basic-auth"
+        ),
+        pytest.param(
+            "redis://:" + "fake-pw-1" + "@cache:6379",
+            "redis://:[REMOVED]@cache:6379",
+            id="address-without-user",
+        ),
+        pytest.param(
+            "https://shop:" + "fake:pw" + "@example.com",
+            "https://shop:[REMOVED]@example.com",
+            id="colon-in-password",
+        ),
+    ],
+)
+def test_removes_more_forms(line: str, expected: str) -> None:
+    assert remove_secrets(line) == expected
+
+
+def test_a_name_at_the_end_of_a_line_does_not_touch_the_next_line() -> None:
+    text = "Missing secret:\nFAILED tests/test_api.py"
+
+    assert remove_secrets(text) == text
+
+
 def test_removes_every_secret_in_a_text() -> None:
     text = f"{CLASSIC_TOKEN}\n{AWS_KEY_ID}\n{CLASSIC_TOKEN}"
 
