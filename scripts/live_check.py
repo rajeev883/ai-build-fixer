@@ -15,16 +15,21 @@ from typing import Any
 import anyio
 from mcp import Client, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.shared.exceptions import MCPError
 from mcp.types import TextContent
 
 from build_fixer.mcp_server.settings import SettingsError, load_settings
+
+
+class CheckError(Exception):
+    """A tool did not do what it should."""
 
 
 async def call(client: Client, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
     result = await client.call_tool(tool, arguments)
     if result.is_error or result.structured_content is None:
         text = " ".join(part.text for part in result.content if isinstance(part, TextContent))
-        sys.exit(f"FAILED  {tool}: {text}")
+        raise CheckError(f"{tool}: {text}")
     answer: dict[str, Any] = result.structured_content
     return answer
 
@@ -39,7 +44,7 @@ async def check(repository: str) -> None:
 
         found = await call(client, "list_failed_runs", base)
         if not found["runs"]:
-            sys.exit(f"FAILED  list_failed_runs: {repository} has no failed runs to read.")
+            raise CheckError(f"list_failed_runs: {repository} has no failed runs to read.")
         run = found["runs"][0]
         print(f"OK  list_failed_runs: {found['total_failed']} failed, newest: {run['title']}")
 
@@ -60,8 +65,15 @@ async def check(repository: str) -> None:
 
         refused = await client.call_tool("list_failed_runs", {"repository": "octocat/hello-world"})
         if not refused.is_error:
-            sys.exit("FAILED  A repository outside the allowed list was not refused.")
+            raise CheckError("A repository outside the allowed list was not refused.")
         print("OK  A repository outside the allowed list was refused")
+
+
+def first_error(error: BaseException) -> BaseException:
+    """The MCP client packs an error into groups. Unpack the error itself."""
+    while isinstance(error, BaseExceptionGroup):
+        error = error.exceptions[0]
+    return error
 
 
 def main() -> None:
@@ -70,7 +82,10 @@ def main() -> None:
     except SettingsError as error:
         sys.exit(f"Settings problem: {error}")
     print(f"Token: {'found' if settings.github_token else 'not set'}")
-    anyio.run(check, settings.allowed_repositories[0])
+    try:
+        anyio.run(check, settings.allowed_repositories[0])
+    except* (CheckError, MCPError) as group:
+        sys.exit(f"FAILED  {first_error(group)}")
     print("All tools work.")
 
 

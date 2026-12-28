@@ -297,7 +297,7 @@ def _explain(response: httpx2.Response) -> str:
     if status == 401:
         return "GitHub refused the token. It may be wrong or expired. Check GITHUB_TOKEN."
     if status == 403:
-        return "GITHUB_TOKEN is missing a permission that this tool needs."
+        return "GITHUB_TOKEN is not set, or it is missing a permission that this tool needs."
     if status == 404:
         return "GitHub did not find this, or GITHUB_TOKEN has no access to it."
     if status == 410:

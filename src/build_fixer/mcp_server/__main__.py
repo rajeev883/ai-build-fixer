@@ -1,5 +1,6 @@
 """Start the MCP server: python -m build_fixer.mcp_server"""
 
+import contextlib
 import logging
 import os
 import sys
@@ -13,6 +14,16 @@ from build_fixer.mcp_server.server import create_server
 from build_fixer.mcp_server.settings import Settings, SettingsError, load_settings
 
 
+def say(message: str) -> None:
+    """Show a message in the terminal, if there is one.
+
+    On Windows, a client can start us with a terminal that refuses every message.
+    A message is not worth stopping for.
+    """
+    with contextlib.suppress(OSError):
+        print(message, file=sys.stderr, flush=True)
+
+
 async def serve(settings: Settings, audit_log: AuditLog) -> None:
     async with GitHubClient(settings.github_token) as github:
         server = create_server(
@@ -21,7 +32,7 @@ async def serve(settings: Settings, audit_log: AuditLog) -> None:
             audit_log=audit_log,
         )
         # The client talks to the server through standard input and output,
-        # so nothing here may use print() without file=sys.stderr.
+        # so nothing here may use print(). Use say() instead.
         await server.run_stdio_async()
 
 
@@ -35,11 +46,11 @@ def main() -> None:
         sys.exit(f"Cannot write the audit log: {error}")
     # At its normal level this library prints every address, also the private address of a log.
     logging.getLogger("httpx2").setLevel(logging.WARNING)
-    print("MCP server started. Waiting for a client. Press Ctrl+C to stop.", file=sys.stderr)
+    say("MCP server started. Waiting for a client. Press Ctrl+C to stop.")
     try:
         anyio.run(serve, settings, audit_log)
     except KeyboardInterrupt:
-        print("MCP server stopped.", file=sys.stderr)
+        say("MCP server stopped.")
 
 
 if __name__ == "__main__":
