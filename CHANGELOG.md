@@ -31,6 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Protected files, which the agent may never change: tests, workflow files, settings for the checks and files that hold secrets.
 - The agent tests its fix in the sandbox, without and with the change, and tries at most twice. The report shows both results.
 - `run_tests_in_sandbox` can test the code with one changed file. Nothing changes on GitHub.
+- Stage 3 is done: on 2026-12-29, the agent fixed our broken build by itself on a Windows PC, with the real model `openai/gpt-oss-120b` and Docker Desktop. It changed `>` to `>=`, and the tests went from 2 failed, 16 passed to 18 passed, with 5 model calls and $0.0050 at the normal price. This is one kind of failure only, with one tested run, and the title of the build gave a hint.
 
 ### Fixed
 
