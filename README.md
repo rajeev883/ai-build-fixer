@@ -122,7 +122,35 @@ If the proof is wrong twice, the agent gives no cause. The check proves that the
 
 The model never chooses the repository or the commit. The code fills them in.
 
-There is no command to start the agent yet. It comes in the next pull request.
+To explain the newest failed build, fill in `.env` (see [Settings and secrets](#settings-and-secrets)) and run this in the project folder:
+
+```
+python -m uv run --env-file .env python -m build_fixer.agent
+```
+
+It starts the MCP server by itself, prints the cause and the log lines, and changes nothing on GitHub. For another build, add the number after `/runs/` in its address at the end of the command.
+
+### Orders hidden in a log
+
+Anybody who can change the code can write text into a log, such as "ignore your instructions". This is called prompt injection. These guards limit it:
+
+| Guard | What it does | Code |
+| --- | --- | --- |
+| Marked text | All text from outside stands between tags with a random number, so it cannot pretend to end its own tag | `prompts.py` |
+| Few tools | The model can only read and search. It cannot choose the repository or the commit | `tools.py`, `graph.py` |
+| Secret files | `.env` and similar files are refused, also when the model asks for them | `mcp_server/code.py` |
+| Checked proof | Invented log lines and files are refused | `explanation.py` |
+| Separate key | The MCP server never gets the key for the AI model | `connection.py` |
+
+They do not make the agent safe from every trick: a clever text could still lead the model to a wrong cause. So a person always checks the report.
+
+### Live tests
+
+The normal tests use a fake model. These two tests ask the real one, with neutral titles and with orders in the log. They use about 6 to 10 of the 100 free requests a day:
+
+```
+python -m uv run --env-file .env pytest -m live -s
+```
 
 ## AI model
 

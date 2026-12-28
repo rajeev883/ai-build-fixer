@@ -218,6 +218,28 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 
 **Other option:** send the whole log. Nothing would be missing, but long logs would not fit into the free plan.
 
+### 20. Guards against orders hidden in a log
+
+**Date:** 2026-12-28
+
+**Choice:** all text from outside stands between tags with a random number, and the model is told never to follow it. The code also limits what a tricked model could do: it can only read, only in one repository, and its proof is checked.
+
+**Why:** a prompt is a request, and a model can ignore it. The limits in the code hold even then. The random number stops a text from ending its own tag and pretending to be our message.
+
+**Good to know:** this does not stop every trick. A text could still lead the model to a wrong cause with real log lines. A person checks every report, and later every pull request.
+
+**Other option:** a second model that looks for such orders first, for example Prompt Guard, which Groq also offers. It could be added later, but it costs one more call for each build and misses some tricks too.
+
+### 21. Live tests only by hand
+
+**Date:** 2026-12-28
+
+**Choice:** two tests ask the real model about our saved broken build. They run only with `pytest -m live`. GitHub is a fake there, with a neutral title and commit message.
+
+**Why:** the real title says "Broken on purpose: discount starts too late", so the agent could just repeat it. A real model can also answer differently each time and has a daily limit, so it must not decide if a pull request is green.
+
+**Other option:** run them on GitHub too, with the key in GitHub Secrets. Problems would show earlier, but each push would use up free requests.
+
 ## Still open
 
 ### Do we need Redis?

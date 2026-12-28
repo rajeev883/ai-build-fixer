@@ -25,7 +25,14 @@ from build_fixer.agent.config import AgentConfig
 from build_fixer.agent.errors import AgentError, BadAnswerError, ToolFailedError
 from build_fixer.agent.explanation import Explanation, find_line, find_problems
 from build_fixer.agent.limits import Usage
-from build_fixer.agent.prompts import EXPLAIN, INVESTIGATE, all_facts, build_facts
+from build_fixer.agent.prompts import (
+    EXPLAIN,
+    INVESTIGATE,
+    all_facts,
+    build_facts,
+    mark,
+    new_boundary,
+)
 from build_fixer.agent.reading import shorten_end, show_changes, show_logs, show_lookup
 from build_fixer.agent.tools import BuildTools
 
@@ -54,6 +61,8 @@ class State(TypedDict):
     run_id: int | None
     run: dict[str, Any]
     log: str
+    # Part of the tags around all text from outside.
+    boundary: str
     facts: str
     messages: list[AnyMessage]
     rounds: int
@@ -73,6 +82,7 @@ async def explain_build(
         run_id=run_id,
         run={},
         log="",
+        boundary=new_boundary(),
         facts="",
         messages=[],
         rounds=0,
@@ -153,7 +163,10 @@ class _Steps:
 
         log = show_logs(logs, self._reading.max_log_characters)
         facts = build_facts(
-            run["title"], log, show_changes(changes, self._reading.max_changes_characters)
+            run["title"],
+            log,
+            show_changes(changes, self._reading.max_changes_characters),
+            state["boundary"],
         )
         return {
             "run": run,
@@ -194,6 +207,7 @@ class _Steps:
                     text = shorten_end(found, left)
                     findings.append(text)
                     left -= len(found)
+                    text = mark("code", text, state["boundary"])
                 except ToolFailedError as error:
                     text = shorten_end(str(error), 500)
             messages.append(ToolMessage(text, tool_call_id=call["id"]))
@@ -213,7 +227,9 @@ class _Steps:
         # A new, shorter question. Groq does not allow a form and tools in the same call.
         prompt = [
             SystemMessage(EXPLAIN),
-            HumanMessage(all_facts(state["facts"], state["findings"], state["problems"])),
+            HumanMessage(
+                all_facts(state["facts"], state["findings"], state["problems"], state["boundary"])
+            ),
         ]
         explanation: Explanation | None
         try:
