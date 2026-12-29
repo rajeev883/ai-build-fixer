@@ -12,13 +12,16 @@ from build_fixer.backend.errors import DatabaseError
 from build_fixer.backend.jobs import JobQueue
 from build_fixer.backend.metrics import start_metrics
 from build_fixer.backend.missed import save_missed_builds
-from build_fixer.backend.settings import BackendSettings, load_backend_settings, load_metrics_url
+from build_fixer.backend.settings import (
+    BackendSettings,
+    load_backend_settings,
+    load_host,
+    load_metrics_url,
+)
 from build_fixer.mcp_server.allowed import AllowedRepositories
 from build_fixer.mcp_server.github import GitHubClient
 from build_fixer.mcp_server.settings import SettingsError
 
-# Only programs on this computer can reach the server.
-HOST = "127.0.0.1"
 PORT = 8000
 
 
@@ -47,9 +50,10 @@ def main() -> None:
         queue=queue,
         metrics=metrics,
     )
-    print(f"The backend waits for messages on http://{HOST}:{PORT}/webhook. Press Ctrl+C to stop.")
+    host = load_host(os.environ)
+    print(f"The backend waits for messages on http://{host}:{PORT}/webhook. Press Ctrl+C to stop.")
     try:
-        uvicorn.run(app, host=HOST, port=PORT)
+        uvicorn.run(app, host=host, port=PORT)
     finally:
         metrics.close()
 
