@@ -14,7 +14,7 @@ import httpx2
 from pydantic import BaseModel, Field, RootModel, ValidationError
 
 from build_fixer.mcp_server.code import to_url_path
-from build_fixer.mcp_server.errors import GitHubError
+from build_fixer.mcp_server.errors import GitHubError, GitHubUnavailableError
 
 API_URL = "https://api.github.com"
 API_VERSION = "2026-03-10"
@@ -277,7 +277,7 @@ class GitHubClient:
             if response.status_code == httpx2.codes.NOT_FOUND:
                 raise GitHubError(_explain(response))
             if response.status_code != httpx2.codes.OK:
-                raise GitHubError(
+                raise GitHubUnavailableError(
                     f"The download failed (status {response.status_code}). Try again later."
                 )
             return await _read_limited(response, max_bytes)
@@ -296,9 +296,11 @@ async def explain_network_errors() -> AsyncIterator[None]:
     try:
         yield
     except httpx2.TimeoutException as error:
-        raise GitHubError("GitHub did not answer in time. Try again later.") from error
+        raise GitHubUnavailableError("GitHub did not answer in time. Try again later.") from error
     except httpx2.RequestError as error:
-        raise GitHubError("Could not reach GitHub. Check the internet connection.") from error
+        raise GitHubUnavailableError(
+            "Could not reach GitHub. Check the internet connection."
+        ) from error
 
 
 def parse[Model: BaseModel](model: type[Model], response: httpx2.Response) -> Model:
@@ -318,8 +320,10 @@ async def _read_limited(response: httpx2.Response, max_bytes: int) -> bytes:
 
 
 def _require_ok(response: httpx2.Response) -> None:
-    if response.status_code != httpx2.codes.OK:
+    if response.status_code in (httpx2.codes.NOT_FOUND, httpx2.codes.GONE):
         raise GitHubError(_explain(response))
+    if response.status_code != httpx2.codes.OK:
+        raise GitHubUnavailableError(_explain(response))
 
 
 def _explain(response: httpx2.Response) -> str:

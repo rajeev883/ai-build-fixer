@@ -339,6 +339,10 @@ On 2026-12-29, the whole way ran once on a Windows PC with 8 GB of memory, with 
 
 **What this does not show:** it is one build with one kind of failure. The last commit held the mistake, and the agent sees the last commits, so this was an easy case. The search for missed builds and the second try after a problem were tested only with automatic tests.
 
+## Evaluation
+
+30 builds that are broken on purpose measure how often the agent is right. [evaluation/README.md](evaluation/README.md) explains the builds, the scores and how to run it. There are no results yet.
+
 ## AI model
 
 `config/agent.toml` is the one place that names the AI model, its price, the limits for one build and how much text the model may see. To use another model, change that file and not the code.

@@ -81,6 +81,9 @@ class Report:
     # Why the fix is not tested. Empty if it is tested and all tests pass, or if there is no fix.
     not_tested_reason: str
     usage: Usage
+    # Set if the AI model could not be used for the fix. Then the missing fix says nothing
+    # about the agent, and the evaluation must not count this build.
+    model_problem: str = ""
     # The whole new text of the file, if there is a fix
     fixed_text: str = ""
     # The address of the pull request, or why there is none. Both are empty if nobody asked for one.
@@ -109,6 +112,7 @@ class State(TypedDict):
     no_fix_reasons: list[str]
     # True if another try to write a fix is useless.
     no_fix_is_final: bool
+    model_problem: str
     fixed_text: str
     tests_before: str
     ran_before: int
@@ -143,6 +147,7 @@ async def explain_build(
         diff="",
         no_fix_reasons=[],
         no_fix_is_final=False,
+        model_problem="",
         fixed_text="",
         tests_before="",
         ran_before=0,
@@ -166,6 +171,7 @@ async def explain_build(
         tests_after=end["tests_after"] if has_fix else "",
         not_tested_reason=end["not_tested_reason"] if has_fix else "",
         usage=budget.usage,
+        model_problem=end["model_problem"],
         fixed_text=end["fixed_text"] if has_fix else "",
     )
 
@@ -409,7 +415,8 @@ class _Steps:
             return tries | {"fix": None}
         except (LimitReachedError, ModelError) as error:
             # The cause is already known, and the person should still get it.
-            return tries | _no_fix(str(error))
+            problem = str(error) if isinstance(error, ModelError) else ""
+            return tries | _no_fix(str(error)) | {"model_problem": problem}
         if not fix.can_fix:
             return tries | _no_fix(f"The model sees no fix in this file. {fix.summary}")
         return tries | {"fix": fix}

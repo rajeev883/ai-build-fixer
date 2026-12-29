@@ -511,3 +511,25 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 **Good to know:** the hidden builds are public in this repository, and we wrote them ourselves. "Hidden" means that we do not run the agent on them early. It is a promise and not a lock.
 
 **Other option:** use all 30 for both. That gives more examples, but the final numbers would be too good.
+
+### 46. The results are saved without a score
+
+**Date:** 2026-12-29
+
+**Choice:** the program saves what the agent did, one line for each build. The score is calculated each time the table is shown.
+
+**Why:** if we find a mistake in the scoring, we can correct it without asking the AI model again. Everybody can also check our numbers.
+
+**Other option:** save only the scores. The file would be smaller, but nobody could check it.
+
+### 47. A round belongs to one version of the agent
+
+**Date:** 2026-12-29
+
+**Choice:** each result holds a short number made from the code and the settings of the agent. The program refuses to mix two numbers in one round.
+
+**Why:** a round can take two days. If a prompt changes on the second day, the numbers would describe no real agent.
+
+**Good to know:** the number covers `src/build_fixer/agent/` and `config/agent.toml`. A change in the MCP server or the sandbox is not noticed.
+
+**Other option:** use the number of the Git commit. But then a change in a README would also end a round.

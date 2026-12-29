@@ -34,6 +34,10 @@ class GitHubError(ToolError):
     """GitHub refused the request, could not be reached, or sent an answer we cannot use."""
 
 
+class GitHubUnavailableError(GitHubError):
+    """GitHub does not work for us right now. This says nothing about what we asked for."""
+
+
 class SandboxFailedError(ToolError):
     """The sandbox could not do its work, for example because Docker is not running."""
 
