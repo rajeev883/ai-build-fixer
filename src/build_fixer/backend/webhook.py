@@ -9,6 +9,9 @@ from build_fixer.mcp_server.allowed import AllowedRepositories
 from build_fixer.mcp_server.errors import RepositoryNotAllowedError
 from build_fixer.mcp_server.github_app import FIX_BRANCH_PREFIX
 
+# The 30 builds of the evaluation are broken on purpose. They must not use up the budget.
+EVALUATION_BRANCH_PREFIX = "case/"
+
 # The largest number that fits into the database column.
 MAX_ID = 2**63 - 1
 
@@ -85,4 +88,6 @@ def why_no_job(is_own_code: bool, branch: str | None) -> str | None:
     # If a fix fails, the agent must not fix its own fix, because that could go on forever.
     if branch is None or branch.startswith(FIX_BRANCH_PREFIX):
         return "no branch, or a branch of the agent itself"
+    if branch.startswith(EVALUATION_BRANCH_PREFIX):
+        return "broken on purpose for the evaluation"
     return None

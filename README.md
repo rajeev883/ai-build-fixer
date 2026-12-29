@@ -39,7 +39,7 @@ These rules are the design. Each one will be linked to its code and tests as it 
 | `config/` | Model, price and limits of the agent, and limits of the sandbox | 2, 3 |
 | `compose.yaml` | Starts the database on this computer | 4 |
 | `scripts/` | Small programs to run by hand | 1 onwards |
-| `evaluation/` | 30 builds broken on purpose, and the results | 5 |
+| `evaluation/` | [30 builds broken on purpose](evaluation/README.md) and their right answers, later also the results | 5 |
 | `infra/` | Monitoring, Terraform and Kubernetes | 6, 7 |
 | `docs/` | Decisions and other documents | 0 onwards |
 
@@ -257,6 +257,7 @@ When the backend starts, it also asks GitHub for failed builds that it missed, f
 | Allowed list | Ignores repositories that are not in `ALLOWED_REPOSITORIES` | `webhook.py` |
 | No strangers | Ignores builds with code from a copy (a fork) of the repository | `webhook.py` |
 | No endless loop | Ignores branches that start with `build-fixer/`, which will hold the agent's own fixes | `webhook.py` |
+| No evaluation builds | Ignores branches that start with `case/`. They are broken on purpose, see [the evaluation](evaluation/README.md) | `webhook.py` |
 | No duplicates | The database refuses a second job for the same attempt of a build | `jobs.py` |
 | Local only | The server and the database can be reached only from this computer | `__main__.py`, `compose.yaml` |
 

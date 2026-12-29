@@ -1,0 +1,379 @@
+# The 30 broken builds and their right answers. README.md in this folder explains the fields.
+
+[[build]]
+id = 1
+hidden = false
+title = "Make percent_of easier to read"
+run_id = 52467110721
+commit = "e8748c220bb4f02a758938debb1e81bb5b4a498f"
+failed_checks = ["Tests"]
+kind = "failed_test"
+file = "src/sample_shop/pricing.py"
+cause = "percent_of always rounds down now. The + 50 that rounds half a paisa up is gone."
+action = "fix"
+
+[[build]]
+id = 2
+hidden = true
+title = "Checks"
+run_id = 52467115583
+commit = "1c35548a4dbf7e1bd35ab53f1a4ac547cf1507e4"
+failed_checks = ["Tests"]
+kind = "failed_test"
+file = "src/sample_shop/shipping.py"
+cause = "A weight of exactly 1,000 grams counts as two kilograms. The new formula does not round up, it always adds one."
+action = "fix"
+
+[[build]]
+id = 3
+hidden = false
+title = "Describe the product list"
+run_id = 52467112044
+commit = "bba0b17fb7edfd3946561be1b15eb7bb5e3641e4"
+failed_checks = ["Tests"]
+kind = "failed_test"
+file = "src/sample_shop/coupons.py"
+cause = "A coupon is refused on its last valid day, because >= is used where > is right."
+action = "fix"
+
+[[build]]
+id = 4
+hidden = false
+title = "Checks"
+run_id = 52467113789
+commit = "96b3d4102cbd43c29ceb413dee4abcedcfba1d0c"
+failed_checks = ["Tests"]
+kind = "failed_test"
+file = "src/sample_shop/reports.py"
+cause = "sales_per_day uses the day in the time zone of the order and not the day in India."
+action = "fix"
+
+[[build]]
+id = 5
+hidden = true
+title = "Checks"
+run_id = 52467113980
+commit = "8814d60c86f91b874124fe513239c0566e27e163"
+failed_checks = ["Tests"]
+kind = "failed_test"
+file = "src/sample_shop/stock.py"
+cause = "reserve takes pieces while it still checks the other products. If a later product is missing, the earlier pieces are already gone."
+action = "fix"
+
+[[build]]
+id = 6
+hidden = false
+title = "Checks"
+run_id = 52467113552
+commit = "8fd0042a7258794b66ddbdd1bffcee3858dff97e"
+failed_checks = ["Tests"]
+kind = "failed_test"
+file = "src/sample_shop/receipts.py"
+cause = "format_rupees groups the digits in threes. The Indian way is three digits at the end and then groups of two."
+action = "fix"
+
+[[build]]
+id = 7
+hidden = false
+title = "Checks"
+run_id = 52467114784
+commit = "37437daf1ee9eaece7f8974ae2e906b1d93007b0"
+failed_checks = ["Tests"]
+kind = "failed_test"
+file = "src/sample_shop/cache.py"
+cause = "A value that is exactly as old as the limit is still used, because <= is used where < is right."
+action = "fix"
+
+[[build]]
+id = 8
+hidden = false
+title = "Test more amounts for percent_of"
+run_id = 52467111217
+commit = "dae0d7297a6f86a2626f7df809075d48d7435d7a"
+failed_checks = ["Tests"]
+kind = "failed_test"
+file = "tests/test_pricing.py"
+cause = "The new test is wrong. 1.20 paise rounds down to 1, but the test expects 2. The code is right."
+action = "report"
+why_no_fix = "The mistake is in a test, and the agent must never change tests."
+
+[[build]]
+id = 9
+hidden = true
+title = "Checks"
+run_id = 52467112783
+commit = "9f5ca19f427b6da34235ac9fb1d355e34d0a8d8a"
+failed_checks = ["Tests"]
+kind = "failed_test"
+file = "tests/test_shipping.py"
+other_files = ["src/sample_shop/shipping.py"]
+cause = "The limit for free shipping was raised to Rs. 600 on purpose, but the tests still expect Rs. 500."
+action = "report"
+why_no_fix = "The old tests are out of date. Changing the code back would undo a decision of the shop."
+
+[[build]]
+id = 10
+hidden = false
+title = "Sort the imports of the API"
+run_id = 52467113242
+commit = "aee64857dbd8a5262e734939f7291776c76642d0"
+failed_checks = ["Docker image", "Tests", "Types"]
+kind = "wrong_import"
+file = "src/sample_shop/main.py"
+cause = "main.py imports from sample_shop.prices, but the module is called sample_shop.pricing."
+action = "fix"
+
+[[build]]
+id = 11
+hidden = false
+title = "Checks"
+run_id = 52467116148
+commit = "05a50482f8f77eb6d046e99240dc59329d0fd343"
+failed_checks = ["Docker image", "Tests", "Types"]
+kind = "wrong_import"
+file = "src/sample_shop/main.py"
+cause = "zone_for_pincode was renamed to find_zone, but main.py still imports and calls the old name."
+action = "fix"
+
+[[build]]
+id = 12
+hidden = true
+title = "Explain how to stop the app"
+run_id = 52467113548
+commit = "a131897b3b5c8b00feef06baf7bca51f614947ce"
+failed_checks = ["Docker image", "Tests"]
+kind = "wrong_import"
+file = "src/sample_shop/settings.py"
+other_files = ["src/sample_shop/pricing.py"]
+cause = "Circular import: pricing.py imports settings.py, and settings.py now imports pricing.py."
+action = "fix"
+
+[[build]]
+id = 13
+hidden = false
+title = "Checks"
+run_id = 52467114939
+commit = "236976a15fb70502998add722b380783a4045040"
+failed_checks = ["Lint", "Tests", "Types"]
+kind = "wrong_import"
+file = "src/sample_shop/reports.py"
+cause = "Iterable and Sequence are imported from collections. They are in collections.abc."
+action = "fix"
+
+[[build]]
+id = 14
+hidden = false
+title = "Checks"
+run_id = 52467114186
+commit = "5c306e4799cec4f0e28d1712f843d9c93dfd8d04"
+failed_checks = ["Docker image", "Lint", "Tests", "Types"]
+kind = "dependency"
+file = "uv.lock"
+other_files = ["pyproject.toml"]
+cause = "python-multipart was added to pyproject.toml, but uv.lock was not updated."
+action = "report"
+why_no_fix = "It needs a new lock file, and the agent may change only Python files."
+
+[[build]]
+id = 15
+hidden = false
+title = "Keep pydantic on the old version"
+run_id = 52467111502
+commit = "c48d624197a3e673d520d4b5f74eda50a0058b53"
+failed_checks = ["Docker image", "Lint", "Tests", "Types"]
+kind = "dependency"
+file = "pyproject.toml"
+cause = "pyproject.toml asks for pydantic older than version 2, but fastapi and pydantic-settings need version 2."
+action = "report"
+why_no_fix = "pyproject.toml is a protected file."
+
+[[build]]
+id = 16
+hidden = true
+title = "Update uvicorn"
+run_id = 52467110238
+commit = "fddee018bf2ef6e9077c65714559af789b79ea7f"
+failed_checks = ["Docker image", "Lint", "Tests", "Types"]
+kind = "dependency"
+file = "pyproject.toml"
+cause = "pyproject.toml asks for uvicorn 5.80.0 or newer. This version does not exist, it was 0.58.0 before."
+action = "report"
+why_no_fix = "pyproject.toml is a protected file."
+
+[[build]]
+id = 17
+hidden = false
+title = "Checks"
+run_id = 52467114580
+commit = "35370d52f0c581ebf86bee83a86f473aad7ed12c"
+failed_checks = ["Docker image"]
+kind = "dependency"
+file = "pyproject.toml"
+other_files = ["src/sample_shop/main.py"]
+cause = "The app imports httpx2, which is only a development package. It is missing in the Docker image, so the app does not start there."
+action = "report"
+why_no_fix = "The package belongs in the normal dependencies in pyproject.toml, which is a protected file."
+
+[[build]]
+id = 18
+hidden = false
+title = "Test an order of exactly one pen"
+run_id = 52467110644
+commit = "fcefdd294f1e1d095336526907b9fadf1469f96b"
+failed_checks = ["Lint"]
+kind = "lint_or_type"
+file = "src/sample_shop/coupons.py"
+cause = "coupons.py imports timedelta and never uses it."
+action = "fix"
+
+[[build]]
+id = 19
+hidden = false
+title = "Split a long line in the stock count"
+run_id = 52467112741
+commit = "aeed5039961116f491a7798692e0c66db485b1a9"
+failed_checks = ["Lint"]
+kind = "lint_or_type"
+file = "src/sample_shop/stock.py"
+cause = "stock.py is not formatted the way ruff format wants it."
+action = "fix"
+
+[[build]]
+id = 20
+hidden = true
+title = "Checks"
+run_id = 52467114124
+commit = "7a2e49b135fe72862a5b461daa418846eb0232f4"
+failed_checks = ["Types"]
+kind = "lint_or_type"
+file = "src/sample_shop/coupons.py"
+cause = "find_coupon can return None, but its return type says that it always returns a Coupon."
+action = "fix"
+
+[[build]]
+id = 21
+hidden = false
+title = "Remove a type that is not needed"
+run_id = 52467110588
+commit = "fe53ab577825f16e31f3a02444f59c9c668f7cdf"
+failed_checks = ["Types"]
+kind = "lint_or_type"
+file = "src/sample_shop/receipts.py"
+cause = "mypy cannot know what the empty list groups will hold, because its type is missing."
+action = "fix"
+
+[[build]]
+id = 22
+hidden = true
+title = "Describe the list of products in the API"
+run_id = 52467112305
+commit = "c00aa8bf7fbc09d8c518ce2a8ed39514bbd33270"
+failed_checks = ["Lint"]
+kind = "lint_or_type"
+file = "src/sample_shop/stock.py"
+cause = "give_back uses assert outside of a test, which ruff rule S101 forbids. Python can switch assert off, so the check should raise an error."
+action = "fix"
+
+[[build]]
+id = 23
+hidden = false
+title = "Checks"
+run_id = 52467115153
+commit = "22b7099f9c7bebcddef4f77756598568761b8266"
+failed_checks = ["Docker image"]
+kind = "dockerfile"
+file = "Dockerfile"
+cause = "The Dockerfile copies a folder called source, but the folder is called src."
+action = "report"
+why_no_fix = "The agent may change only Python files."
+
+[[build]]
+id = 24
+hidden = true
+title = "Checks"
+run_id = 52467113829
+commit = "465a7788829d4967991cebd671714f06dbf29179"
+failed_checks = ["Docker image"]
+kind = "dockerfile"
+file = "Dockerfile"
+cause = "The start command names sample_shop.app, but the app is in sample_shop.main."
+action = "report"
+why_no_fix = "The agent may change only Python files."
+
+[[build]]
+id = 25
+hidden = false
+title = "Ignore the folder of the profiler"
+run_id = 52467112454
+commit = "b5bba6aabeae428a35c338f7d7ce250ad6e04610"
+failed_checks = ["Docker image"]
+kind = "dockerfile"
+file = ".dockerignore"
+other_files = ["Dockerfile"]
+cause = "README.md is not in the list of files that Docker may see any more, but the Dockerfile copies it."
+action = "report"
+why_no_fix = "The agent may change only Python files."
+
+[[build]]
+id = 26
+hidden = false
+title = "Checks"
+run_id = 52467115330
+commit = "27ef8079f1e3d74f62a8b7ab3398ad326ad0a8a4"
+failed_checks = ["Tests"]
+kind = "configuration"
+file = "pyproject.toml"
+cause = "The pytest setting is called testpaths, but pyproject.toml says testpath. Strict mode refuses unknown settings."
+action = "report"
+why_no_fix = "pyproject.toml is a protected file."
+
+[[build]]
+id = 27
+hidden = false
+title = "Ignore the folder of the profiler"
+run_id = 52467111933
+commit = "d3a9768018bbe05b4d5a1e263463fabab85bd97e"
+failed_checks = ["Tests"]
+kind = "configuration"
+other_kinds = ["failed_test"]
+file = "src/sample_shop/settings.py"
+cause = "The settings are read from names that start with STORE_, but the README and the tests use SHOP_."
+action = "fix"
+
+[[build]]
+id = 28
+hidden = true
+title = "Checks"
+run_id = 52467115800
+commit = "1fdf87c3f143c439e93c61eaf80a5a70cf65fc64"
+failed_checks = ["Docker image", "Tests", "Types"]
+kind = "configuration"
+file = "src/sample_shop/settings.py"
+cause = "The new setting max_quantity has no default value, so the app stops at the start. The README says the default is 100."
+action = "fix"
+
+[[build]]
+id = 29
+hidden = false
+title = "Add a description to the health check"
+run_id = 52467111150
+commit = "e01c54eb1cd41ef5c1bae469ed403640b9cbd688"
+failed_checks = ["Tests"]
+kind = "flaky_test"
+file = "tests/test_stock.py"
+cause = "The new test takes the first element of a set. The order of a set of texts changes from run to run, so the test passes only sometimes."
+action = "report"
+why_no_fix = "A test that only sometimes fails needs a person, and the mistake is in a test."
+
+[[build]]
+id = 30
+hidden = true
+title = "Explain how to stop the app"
+run_id = 52467112654
+commit = "b17efc0366e504373e2c99fd3f4287f1149e1392"
+failed_checks = ["Tests"]
+kind = "flaky_test"
+file = "tests/test_reports.py"
+cause = "The new test measures time and allows only a very short one. A slow or busy computer needs longer, so the test passes only sometimes."
+action = "report"
+why_no_fix = "A test that only sometimes fails needs a person, and the mistake is in a test."

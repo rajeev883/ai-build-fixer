@@ -1,0 +1,13 @@
+diff --git a/src/sample_shop/cache.py b/src/sample_shop/cache.py
+index 915d351..fde4ab6 100644
+--- a/src/sample_shop/cache.py
++++ b/src/sample_shop/cache.py
+@@ -15,7 +15,7 @@ class TimedCache[Value]:
+         now = self._clock()
+         if key in self._saved:
+             saved_at, value = self._saved[key]
+-            if now - saved_at <= self._seconds:
++            if now - saved_at < self._seconds:
+                 return value
+         value = load()
+         self._saved[key] = (now, value)

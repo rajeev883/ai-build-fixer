@@ -1,0 +1,13 @@
+diff --git a/src/sample_shop/stock.py b/src/sample_shop/stock.py
+index 08b30ef..2ea27af 100644
+--- a/src/sample_shop/stock.py
++++ b/src/sample_shop/stock.py
+@@ -29,7 +29,4 @@ class Stock:
+ 
+     def low(self, limit: int) -> list[str]:
+         """Return the products with fewer pieces than the limit, in alphabetical order."""
+-        return sorted(
+-            product_id
+-            for product_id, left in self._pieces.items() if left < limit
+-        )
++        return sorted(product_id for product_id, left in self._pieces.items() if left < limit)

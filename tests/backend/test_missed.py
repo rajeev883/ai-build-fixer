@@ -73,6 +73,7 @@ async def test_saves_each_missed_build_once() -> None:
         pytest.param({"head_repository": {"full_name": "stranger/copy"}}, id="fork"),
         pytest.param({"head_repository": None}, id="deleted fork"),
         pytest.param({"head_branch": "build-fixer/run-1"}, id="fix of the agent"),
+        pytest.param({"head_branch": "case/07"}, id="evaluation"),
     ],
 )
 async def test_the_same_rules_as_for_messages(changes: dict[str, Any]) -> None:

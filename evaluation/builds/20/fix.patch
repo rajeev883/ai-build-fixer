@@ -1,0 +1,13 @@
+diff --git a/src/sample_shop/coupons.py b/src/sample_shop/coupons.py
+index 62c5fc5..a07d9b5 100644
+--- a/src/sample_shop/coupons.py
++++ b/src/sample_shop/coupons.py
+@@ -27,7 +27,7 @@ COUPONS = {
+ }
+ 
+ 
+-def find_coupon(code: str) -> Coupon:
++def find_coupon(code: str) -> Coupon | None:
+     """Customers type codes by hand, so spaces around them and small letters are fine."""
+     return COUPONS.get(code.strip().upper())
+ 

@@ -1,0 +1,14 @@
+diff --git a/src/sample_shop/stock.py b/src/sample_shop/stock.py
+index 67e1820..d77eaa1 100644
+--- a/src/sample_shop/stock.py
++++ b/src/sample_shop/stock.py
+@@ -25,7 +25,8 @@ class Stock:
+ 
+     def give_back(self, returned: Mapping[str, int]) -> None:
+         for product_id, quantity in returned.items():
+-            assert quantity > 0
++            if quantity <= 0:
++                raise ValueError("The quantity must be positive")
+             self._pieces[product_id] = self.available(product_id) + quantity
+ 
+     def low(self, limit: int) -> list[str]:

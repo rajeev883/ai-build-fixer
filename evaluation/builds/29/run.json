@@ -1,0 +1,15 @@
+{
+  "id": 52467111150,
+  "run_attempt": 2,
+  "name": "Checks",
+  "display_title": "Add a description to the health check",
+  "head_branch": "case/29",
+  "head_sha": "e01c54eb1cd41ef5c1bae469ed403640b9cbd688",
+  "event": "push",
+  "created_at": "2026-12-29T06:46:27Z",
+  "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52467111150",
+  "conclusion": "failure",
+  "head_repository": {
+    "full_name": "rajeev883/build-fixer-sample-app"
+  }
+}

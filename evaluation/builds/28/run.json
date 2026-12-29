@@ -1,0 +1,15 @@
+{
+  "id": 52467115800,
+  "run_attempt": 1,
+  "name": "Checks",
+  "display_title": "Checks",
+  "head_branch": "case/28",
+  "head_sha": "1fdf87c3f143c439e93c61eaf80a5a70cf65fc64",
+  "event": "push",
+  "created_at": "2026-12-29T06:46:29Z",
+  "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52467115800",
+  "conclusion": "failure",
+  "head_repository": {
+    "full_name": "rajeev883/build-fixer-sample-app"
+  }
+}

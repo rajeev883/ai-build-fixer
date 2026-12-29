@@ -1,0 +1,10 @@
+diff --git a/src/sample_shop/settings.py b/src/sample_shop/settings.py
+index 1c00e07..b5f5d0a 100644
+--- a/src/sample_shop/settings.py
++++ b/src/sample_shop/settings.py
+@@ -11,4 +11,4 @@ class Settings(BaseSettings):
+     discount_percent: int = Field(default=10, ge=0, le=100)
+     # An order gets the discount when its subtotal reaches this amount.
+     discount_from_paise: int = Field(default=100_000, ge=0)
+-    max_quantity: int = Field(ge=1)
++    max_quantity: int = Field(default=100, ge=1)

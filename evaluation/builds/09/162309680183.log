@@ -1,0 +1,275 @@
+﻿2026-12-29T06:47:28.8343391Z Current runner version: '2.338.2'
+2026-12-29T06:47:28.8366735Z ##[group]Runner Image Provisioner
+2026-12-29T06:47:28.8367518Z Hosted Compute Agent
+2026-12-29T06:47:28.8368056Z Version: 20261111.635
+2026-12-29T06:47:28.8368648Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-29T06:47:28.8369259Z Build Date: 2026-11-11T01:49:01Z
+2026-12-29T06:47:28.8369909Z Worker ID: {daa0ed96-4181-4a6f-85e7-72e50c60e68c}
+2026-12-29T06:47:28.8370529Z Region: eastus
+2026-12-29T06:47:28.8371017Z Cloud: Azure
+2026-12-29T06:47:28.8371532Z ##[endgroup]
+2026-12-29T06:47:28.8372531Z ##[group]Operating System
+2026-12-29T06:47:28.8373153Z Ubuntu
+2026-12-29T06:47:28.8373590Z 24.04.5
+2026-12-29T06:47:28.8374062Z LTS
+2026-12-29T06:47:28.8374553Z ##[endgroup]
+2026-12-29T06:47:28.8375008Z ##[group]Runner Image
+2026-12-29T06:47:28.8375573Z Image: ubuntu-24.04
+2026-12-29T06:47:28.8376209Z Version: 20261129.29.1
+2026-12-29T06:47:28.8377715Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-29T06:47:28.8379093Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-29T06:47:28.8380084Z ##[endgroup]
+2026-12-29T06:47:28.8381071Z ##[group]GITHUB_TOKEN Permissions
+2026-12-29T06:47:28.8382980Z Contents: read
+2026-12-29T06:47:28.8383483Z Metadata: read
+2026-12-29T06:47:28.8383942Z ##[endgroup]
+2026-12-29T06:47:28.8385507Z Secret source: Actions
+2026-12-29T06:47:28.8386487Z Cache mode: write
+2026-12-29T06:47:28.8387259Z Prepare workflow directory
+2026-12-29T06:47:28.8635443Z Prepare all required actions
+2026-12-29T06:47:28.8694068Z Getting action download info
+2026-12-29T06:47:29.1055290Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-29T06:47:29.2401892Z Download action repository 'astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d' (SHA:1db35dd8eee11c5894872e0b383ae6c406cf738d)
+2026-12-29T06:47:29.5172387Z Complete job name: Tests
+2026-12-29T06:47:29.5635155Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-29T06:47:29.5635654Z with:
+2026-12-29T06:47:29.5636056Z   persist-credentials: false
+2026-12-29T06:47:29.5636363Z   repository: rajeev883/build-fixer-sample-app
+2026-12-29T06:47:29.5638374Z   token: ***
+2026-12-29T06:47:29.5638600Z   ssh-strict: true
+2026-12-29T06:47:29.5638835Z   ssh-user: git
+2026-12-29T06:47:29.5639063Z   clean: true
+2026-12-29T06:47:29.5639304Z   sparse-checkout-cone-mode: true
+2026-12-29T06:47:29.5639582Z   fetch-depth: 1
+2026-12-29T06:47:29.5639813Z   fetch-tags: false
+2026-12-29T06:47:29.5640052Z   show-progress: true
+2026-12-29T06:47:29.5640289Z   lfs: false
+2026-12-29T06:47:29.5640514Z   submodules: false
+2026-12-29T06:47:29.5640754Z   set-safe-directory: true
+2026-12-29T06:47:29.5641024Z   allow-unsafe-pr-checkout: false
+2026-12-29T06:47:29.5641625Z ##[endgroup]
+2026-12-29T06:47:29.7390944Z Syncing repository: rajeev883/build-fixer-sample-app
+2026-12-29T06:47:29.7392450Z ##[group]Getting Git version info
+2026-12-29T06:47:29.7393171Z Working directory is '/home/runner/work/build-fixer-sample-app/build-fixer-sample-app'
+2026-12-29T06:47:29.7394193Z [command]/usr/bin/git version
+2026-12-29T06:47:29.7467778Z git version 2.56.1
+2026-12-29T06:47:29.7480730Z ##[endgroup]
+2026-12-29T06:47:29.7488400Z Temporarily overriding HOME='/home/runner/work/_temp/c9c54a1b-25b8-43fe-8a52-ef7504402a1e' before making global git config changes
+2026-12-29T06:47:29.7489674Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T06:47:29.7492563Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/build-fixer-sample-app/build-fixer-sample-app
+2026-12-29T06:47:29.7531569Z Deleting the contents of '/home/runner/work/build-fixer-sample-app/build-fixer-sample-app'
+2026-12-29T06:47:29.7533843Z ##[group]Determining repository object format
+2026-12-29T06:47:29.7535038Z ##[endgroup]
+2026-12-29T06:47:29.7535627Z ##[group]Initializing the repository
+2026-12-29T06:47:29.7538764Z [command]/usr/bin/git init /home/runner/work/build-fixer-sample-app/build-fixer-sample-app
+2026-12-29T06:47:29.7613511Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-29T06:47:29.7614359Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-29T06:47:29.7615022Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-29T06:47:29.7615853Z hint: call:
+2026-12-29T06:47:29.7616331Z hint:
+2026-12-29T06:47:29.7616775Z hint: 	git config --global init.defaultBranch <name>
+2026-12-29T06:47:29.7617300Z hint:
+2026-12-29T06:47:29.7617785Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-29T06:47:29.7618566Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-29T06:47:29.7619203Z hint:
+2026-12-29T06:47:29.7619548Z hint: 	git branch -m <name>
+2026-12-29T06:47:29.7619949Z hint:
+2026-12-29T06:47:29.7620485Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-29T06:47:29.7624200Z Initialized empty Git repository in /home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git/
+2026-12-29T06:47:29.7632298Z [command]/usr/bin/git remote add origin https://github.com/rajeev883/build-fixer-sample-app
+2026-12-29T06:47:29.7680169Z ##[endgroup]
+2026-12-29T06:47:29.7681283Z ##[group]Disabling automatic garbage collection
+2026-12-29T06:47:29.7687222Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-29T06:47:29.7722463Z ##[endgroup]
+2026-12-29T06:47:29.7723439Z ##[group]Setting up auth
+2026-12-29T06:47:29.7723854Z Removing SSH command configuration
+2026-12-29T06:47:29.7727594Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T06:47:29.7757257Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T06:47:29.8052992Z Removing HTTP extra header
+2026-12-29T06:47:29.8057495Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T06:47:29.8098027Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T06:47:29.8298264Z Removing includeIf entries pointing to credentials config files
+2026-12-29T06:47:29.8303404Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T06:47:29.8345662Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T06:47:29.8545326Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-96186149-3a19-464f-b841-ca2b6d663ec8.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-29T06:47:29.8588164Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git.path /home/runner/work/_temp/git-credentials-96186149-3a19-464f-b841-ca2b6d663ec8.config
+2026-12-29T06:47:29.8628687Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-96186149-3a19-464f-b841-ca2b6d663ec8.config
+2026-12-29T06:47:29.8670731Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-96186149-3a19-464f-b841-ca2b6d663ec8.config
+2026-12-29T06:47:29.8713011Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-96186149-3a19-464f-b841-ca2b6d663ec8.config
+2026-12-29T06:47:29.8751185Z ##[endgroup]
+2026-12-29T06:47:29.8751584Z ##[group]Fetching the repository
+2026-12-29T06:47:29.8757854Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9f5ca19f427b6da34235ac9fb1d355e34d0a8d8a:refs/remotes/origin/case/09
+2026-12-29T06:47:30.0222810Z From https://github.com/rajeev883/build-fixer-sample-app
+2026-12-29T06:47:30.0223411Z  * [new ref]         9f5ca19f427b6da34235ac9fb1d355e34d0a8d8a -> origin/case/09
+2026-12-29T06:47:30.0229801Z [command]/usr/bin/git branch --list --remote origin/case/09
+2026-12-29T06:47:30.0267954Z   origin/case/09
+2026-12-29T06:47:30.0273772Z [command]/usr/bin/git rev-parse refs/remotes/origin/case/09
+2026-12-29T06:47:30.0303797Z 9f5ca19f427b6da34235ac9fb1d355e34d0a8d8a
+2026-12-29T06:47:30.0307702Z ##[endgroup]
+2026-12-29T06:47:30.0308328Z ##[group]Determining the checkout info
+2026-12-29T06:47:30.0309317Z ##[endgroup]
+2026-12-29T06:47:30.0311797Z [command]/usr/bin/git sparse-checkout disable
+2026-12-29T06:47:30.0364614Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-29T06:47:30.0399573Z ##[group]Checking out the ref
+2026-12-29T06:47:30.0402121Z [command]/usr/bin/git checkout --progress --force -B case/09 refs/remotes/origin/case/09
+2026-12-29T06:47:30.0464410Z Switched to a new branch 'case/09'
+2026-12-29T06:47:30.0468636Z branch 'case/09' set up to track 'origin/case/09'.
+2026-12-29T06:47:30.0472380Z ##[endgroup]
+2026-12-29T06:47:30.0513837Z [command]/usr/bin/git log -1 --format=%H
+2026-12-29T06:47:30.0545193Z 9f5ca19f427b6da34235ac9fb1d355e34d0a8d8a
+2026-12-29T06:47:30.0554130Z ##[group]Removing auth
+2026-12-29T06:47:30.0554433Z Removing SSH command configuration
+2026-12-29T06:47:30.0554831Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T06:47:30.0591452Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T06:47:30.0782790Z Removing HTTP extra header
+2026-12-29T06:47:30.0785355Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T06:47:30.0822843Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T06:47:30.1007770Z Removing includeIf entries pointing to credentials config files
+2026-12-29T06:47:30.1010510Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T06:47:30.1047279Z includeif.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git.path
+2026-12-29T06:47:30.1048370Z includeif.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git/worktrees/*.path
+2026-12-29T06:47:30.1049257Z includeif.gitdir:/github/workspace/.git.path
+2026-12-29T06:47:30.1049852Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-29T06:47:30.1055004Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git.path
+2026-12-29T06:47:30.1087357Z /home/runner/work/_temp/git-credentials-96186149-3a19-464f-b841-ca2b6d663ec8.config
+2026-12-29T06:47:30.1095568Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-96186149\-3a19\-464f\-b841\-ca2b6d663ec8\.config
+2026-12-29T06:47:30.1140778Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git/worktrees/*.path
+2026-12-29T06:47:30.1171843Z /home/runner/work/_temp/git-credentials-96186149-3a19-464f-b841-ca2b6d663ec8.config
+2026-12-29T06:47:30.1178527Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-96186149\-3a19\-464f\-b841\-ca2b6d663ec8\.config
+2026-12-29T06:47:30.1218612Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-29T06:47:30.1249402Z /github/runner_temp/git-credentials-96186149-3a19-464f-b841-ca2b6d663ec8.config
+2026-12-29T06:47:30.1254365Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-96186149\-3a19\-464f\-b841\-ca2b6d663ec8\.config
+2026-12-29T06:47:30.1292761Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-29T06:47:30.1322984Z /github/runner_temp/git-credentials-96186149-3a19-464f-b841-ca2b6d663ec8.config
+2026-12-29T06:47:30.1329363Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-96186149\-3a19\-464f\-b841\-ca2b6d663ec8\.config
+2026-12-29T06:47:30.1368740Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T06:47:30.1555029Z Removing credentials config '/home/runner/work/_temp/git-credentials-96186149-3a19-464f-b841-ca2b6d663ec8.config'
+2026-12-29T06:47:30.1560826Z ##[endgroup]
+2026-12-29T06:47:30.1820181Z ##[group]Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+2026-12-29T06:47:30.1820602Z with:
+2026-12-29T06:47:30.1820820Z   version: 0.13.9
+2026-12-29T06:47:30.1821057Z   require-checksums: true
+2026-12-29T06:47:30.1821312Z   python-version: 3.13
+2026-12-29T06:47:30.1821551Z   enable-cache: true
+2026-12-29T06:47:30.1821797Z   activate-environment: false
+2026-12-29T06:47:30.1822061Z   no-project: false
+2026-12-29T06:47:30.1822434Z   working-directory: /home/runner/work/build-fixer-sample-app/build-fixer-sample-app
+2026-12-29T06:47:30.1824568Z   github-token: ***
+2026-12-29T06:47:30.1825107Z   cache-dependency-glob: **/*requirements*.txt
+**/*requirements*.in
+**/*constraints*.txt
+**/*constraints*.in
+**/pyproject.toml
+**/uv.lock
+**/*.py.lock
+
+2026-12-29T06:47:30.1825776Z   restore-cache: true
+2026-12-29T06:47:30.1826026Z   save-cache: auto
+2026-12-29T06:47:30.1826256Z   prune-cache: false
+2026-12-29T06:47:30.1826496Z   cache-python: false
+2026-12-29T06:47:30.1826773Z   ignore-nothing-to-cache: false
+2026-12-29T06:47:30.1827053Z   ignore-empty-workdir: false
+2026-12-29T06:47:30.1827330Z   download-from-astral-mirror: true
+2026-12-29T06:47:30.1827616Z   add-problem-matchers: true
+2026-12-29T06:47:30.1827873Z   quiet: false
+2026-12-29T06:47:30.1828103Z   resolution-strategy: highest
+2026-12-29T06:47:30.1828364Z ##[endgroup]
+2026-12-29T06:47:30.2917822Z Fetching manifest data from https://releases.astral.sh/github/versions/main/v1/uv.ndjson ...
+2026-12-29T06:47:30.3515553Z Downloading uv from "https://releases.astral.sh/github/uv/releases/download/0.13.9/uv-x86_64-unknown-linux-gnu.tar.gz" ...
+2026-12-29T06:47:30.4546212Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/7450044b-8286-4a75-bb87-21d713966fe8 -f /home/runner/work/_temp/5b37cd23-edde-409c-a244-0f5b1a5a136e
+2026-12-29T06:47:30.8082022Z Added /home/runner/.local/bin to the path
+2026-12-29T06:47:30.8084113Z Added /opt/hostedtoolcache/uv-a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5/0.13.9/x86_64 to the path
+2026-12-29T06:47:30.8084992Z Set UV_PYTHON_INSTALL_DIR to /home/runner/work/_temp/uv-python-dir
+2026-12-29T06:47:30.8085529Z Added /home/runner/work/_temp/uv-python-dir to the path
+2026-12-29T06:47:30.8086107Z Set UV_PYTHON to 3.13
+2026-12-29T06:47:30.8115445Z Set UV_CACHE_DIR to /home/runner/work/_temp/setup-uv-cache
+2026-12-29T06:47:30.8115941Z Successfully installed uv version 0.13.9
+2026-12-29T06:47:30.8117419Z Searching files using cache dependency glob: /home/runner/work/build-fixer-sample-app/build-fixer-sample-app/**/*requirements*.txt,/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/**/*requirements*.in,/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/**/*constraints*.txt,/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/**/*constraints*.in,/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/**/pyproject.toml,/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/**/uv.lock,/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/**/*.py.lock
+2026-12-29T06:47:30.8430271Z /home/runner/work/build-fixer-sample-app/build-fixer-sample-app/pyproject.toml
+2026-12-29T06:47:30.8454722Z /home/runner/work/build-fixer-sample-app/build-fixer-sample-app/uv.lock
+2026-12-29T06:47:30.8459476Z Found 2 files to hash.
+2026-12-29T06:47:30.8528319Z Trying to restore cache from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-24.04-3.13-38ce1d83094b06ebe9792b4a50178cd4843559dd4872feb9e87062639288aa4e
+2026-12-29T06:47:30.9356927Z Cache hit for: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-24.04-3.13-38ce1d83094b06ebe9792b4a50178cd4843559dd4872feb9e87062639288aa4e
+2026-12-29T06:47:31.1719374Z Received 31229293 of 31229293 (100.0%), 165.5 MBs/sec
+2026-12-29T06:47:31.1719795Z Cache Size: ~30 MB (31229293 B)
+2026-12-29T06:47:31.1737115Z [command]/usr/bin/tar -xf /home/runner/work/_temp/290ad0d4-1a61-4588-9d10-f437d8a49dbf/cache.tzst -P -C /home/runner/work/build-fixer-sample-app/build-fixer-sample-app --use-compress-program unzstd
+2026-12-29T06:47:31.3512796Z Cache restored successfully
+2026-12-29T06:47:31.3529132Z cache restored from GitHub Actions cache with key: setup-uv-2-x86_64-unknown-linux-gnu-ubuntu-24.04-3.13-38ce1d83094b06ebe9792b4a50178cd4843559dd4872feb9e87062639288aa4e
+2026-12-29T06:47:31.4710921Z ##[group]Run uv run --locked pytest
+2026-12-29T06:47:31.4711258Z [36;1muv run --locked pytest[0m
+2026-12-29T06:47:31.4751442Z shell: /usr/bin/bash -e {0}
+2026-12-29T06:47:31.4751632Z env:
+2026-12-29T06:47:31.4751828Z   UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+2026-12-29T06:47:31.4752053Z   UV_PYTHON: 3.13
+2026-12-29T06:47:31.4752233Z   UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+2026-12-29T06:47:31.4752440Z ##[endgroup]
+2026-12-29T06:47:31.5493258Z Downloading cpython-3.13.18-linux-x86_64-gnu (download) (33.9MiB)
+2026-12-29T06:47:31.9611040Z  Downloaded cpython-3.13.18-linux-x86_64-gnu (download)
+2026-12-29T06:47:32.0607856Z Using CPython 3.13.18
+2026-12-29T06:47:32.0608314Z Creating virtual environment at: .venv
+2026-12-29T06:47:32.0642080Z    Building build-fixer-sample-app @ file:///home/runner/work/build-fixer-sample-app/build-fixer-sample-app
+2026-12-29T06:47:32.4360727Z       Built build-fixer-sample-app @ file:///home/runner/work/build-fixer-sample-app/build-fixer-sample-app
+2026-12-29T06:47:32.4670719Z Installed 31 packages in 30ms
+2026-12-29T06:47:33.4016455Z ============================= test session starts ==============================
+2026-12-29T06:47:33.4016980Z platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
+2026-12-29T06:47:33.4017441Z rootdir: /home/runner/work/build-fixer-sample-app/build-fixer-sample-app
+2026-12-29T06:47:33.4017788Z configfile: pyproject.toml
+2026-12-29T06:47:33.4017996Z testpaths: tests
+2026-12-29T06:47:33.4018215Z plugins: anyio-4.16.0
+2026-12-29T06:47:33.4018438Z collected 61 items
+2026-12-29T06:47:33.4018516Z 
+2026-12-29T06:47:33.4181469Z tests/test_api.py ........                                               [ 13%]
+2026-12-29T06:47:33.4188867Z tests/test_cache.py ..                                                   [ 16%]
+2026-12-29T06:47:33.4204573Z tests/test_coupons.py .....                                              [ 24%]
+2026-12-29T06:47:33.4237185Z tests/test_pricing.py ........                                           [ 37%]
+2026-12-29T06:47:33.4266942Z tests/test_receipts.py ..........                                        [ 54%]
+2026-12-29T06:47:33.4278175Z tests/test_reports.py .....                                              [ 62%]
+2026-12-29T06:47:33.4298995Z tests/test_settings.py ....                                              [ 68%]
+2026-12-29T06:47:33.4508732Z tests/test_shipping.py ...........FF                                     [ 90%]
+2026-12-29T06:47:33.4880860Z tests/test_stock.py ......                                               [100%]
+2026-12-29T06:47:33.4884357Z 
+2026-12-29T06:47:33.4884664Z =================================== FAILURES ===================================
+2026-12-29T06:47:33.4885047Z ______________________ test_large_order_is_sent_for_free _______________________
+2026-12-29T06:47:33.4885304Z 
+2026-12-29T06:47:33.4885969Z     def test_large_order_is_sent_for_free() -> None:
+2026-12-29T06:47:33.4886264Z         assert shipping_fee(49_999, 500, Zone.COUNTRY) == 6_000
+2026-12-29T06:47:33.4886550Z >       assert shipping_fee(50_000, 500, Zone.COUNTRY) == 0
+2026-12-29T06:47:33.4886755Z E       AssertionError: assert 6000 == 0
+2026-12-29T06:47:33.4886993Z E        +  where 6000 = shipping_fee(50000, 500, <Zone.COUNTRY: 'country'>)
+2026-12-29T06:47:33.4887257Z E        +    where <Zone.COUNTRY: 'country'> = Zone.COUNTRY
+2026-12-29T06:47:33.4887425Z 
+2026-12-29T06:47:33.4887500Z tests/test_shipping.py:29: AssertionError
+2026-12-29T06:47:33.4887757Z ___________________ test_remote_places_always_pay_the_extra ____________________
+2026-12-29T06:47:33.4887965Z 
+2026-12-29T06:47:33.4888209Z     def test_remote_places_always_pay_the_extra() -> None:
+2026-12-29T06:47:33.4888530Z >       assert shipping_fee(50_000, 500, Zone.REMOTE) == 6_000
+2026-12-29T06:47:33.4888846Z E       AssertionError: assert 10000 == 6000
+2026-12-29T06:47:33.4889097Z E        +  where 10000 = shipping_fee(50000, 500, <Zone.REMOTE: 'remote'>)
+2026-12-29T06:47:33.4889588Z E        +    where <Zone.REMOTE: 'remote'> = Zone.REMOTE
+2026-12-29T06:47:33.4889713Z 
+2026-12-29T06:47:33.4889804Z tests/test_shipping.py:33: AssertionError
+2026-12-29T06:47:33.4889994Z =========================== short test summary info ============================
+2026-12-29T06:47:33.4890375Z FAILED tests/test_shipping.py::test_large_order_is_sent_for_free - AssertionError: assert 6000 == 0
+2026-12-29T06:47:33.4890728Z  +  where 6000 = shipping_fee(50000, 500, <Zone.COUNTRY: 'country'>)
+2026-12-29T06:47:33.4890948Z  +    where <Zone.COUNTRY: 'country'> = Zone.COUNTRY
+2026-12-29T06:47:33.4891287Z FAILED tests/test_shipping.py::test_remote_places_always_pay_the_extra - AssertionError: assert 10000 == 6000
+2026-12-29T06:47:33.4891593Z  +  where 10000 = shipping_fee(50000, 500, <Zone.REMOTE: 'remote'>)
+2026-12-29T06:47:33.4891796Z  +    where <Zone.REMOTE: 'remote'> = Zone.REMOTE
+2026-12-29T06:47:33.4892001Z ========================= 2 failed, 59 passed in 0.53s =========================
+2026-12-29T06:47:33.5575670Z ##[error]Process completed with exit code 1.
+2026-12-29T06:47:33.5668042Z Post job cleanup.
+2026-12-29T06:47:33.6253537Z [command]/usr/bin/git version
+2026-12-29T06:47:33.6289061Z git version 2.56.1
+2026-12-29T06:47:33.6311554Z Temporarily overriding HOME='/home/runner/work/_temp/ac0c3048-93f8-4304-99c2-66f674d6e1a9' before making global git config changes
+2026-12-29T06:47:33.6312267Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T06:47:33.6315304Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/build-fixer-sample-app/build-fixer-sample-app
+2026-12-29T06:47:33.6346345Z Removing SSH command configuration
+2026-12-29T06:47:33.6349760Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T06:47:33.6382076Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T06:47:33.6591572Z Removing HTTP extra header
+2026-12-29T06:47:33.6596155Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T06:47:33.6628475Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T06:47:33.6845399Z Removing includeIf entries pointing to credentials config files
+2026-12-29T06:47:33.6846790Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T06:47:33.6882672Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T06:47:33.7189304Z Cleaning up orphan processes

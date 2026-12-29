@@ -1,0 +1,15 @@
+{
+  "id": 52467111502,
+  "run_attempt": 1,
+  "name": "Checks",
+  "display_title": "Keep pydantic on the old version",
+  "head_branch": "case/15",
+  "head_sha": "c48d624197a3e673d520d4b5f74eda50a0058b53",
+  "event": "push",
+  "created_at": "2026-12-29T06:46:27Z",
+  "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52467111502",
+  "conclusion": "failure",
+  "head_repository": {
+    "full_name": "rajeev883/build-fixer-sample-app"
+  }
+}

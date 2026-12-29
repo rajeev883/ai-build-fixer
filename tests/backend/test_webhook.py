@@ -31,6 +31,7 @@ def test_ignores_other_events(event: str | None) -> None:
         ({"head_repository": None}, "another repository"),
         ({"head_branch": "build-fixer/run-1"}, "branch of the agent"),
         ({"head_branch": None}, "no branch"),
+        ({"head_branch": "case/07"}, "broken on purpose"),
     ],
 )
 def test_ignores_runs_that_need_no_job(changes: dict[str, Any], reason: str) -> None:
