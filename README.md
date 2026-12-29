@@ -41,7 +41,7 @@ An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safe
 | `compose.yaml` | Starts the database and the monitoring on this computer | 4, 6 |
 | `scripts/` | Small programs to run by hand | 1 onwards |
 | `evaluation/` | [30 builds broken on purpose](evaluation/README.md) and their right answers, later also the results | 5 |
-| `infra/` | Monitoring, Terraform and Kubernetes | 6, 7 |
+| `infra/` | Monitoring, Kubernetes and Terraform | 6, 7 |
 | `docs/` | Decisions and other documents | 0 onwards |
 
 ## Stages
@@ -289,6 +289,54 @@ The backend also exists as a Docker image, for Kubernetes. You do not need it to
 
 GitHub Actions builds it in `.github/workflows/image.yml` and publishes it as `ghcr.io/rajeev883/ai-build-fixer` after each change to the main branch.
 
+### Kubernetes
+
+Kubernetes keeps programs running: it starts them again when they stop, and it gives each one only the rights and the ways that its files name. [kind](https://kind.sigs.k8s.io) runs a small Kubernetes inside Docker on this computer. The backend and a database of its own run there. The worker stays outside, see [Docker image](#docker-image).
+
+You do not need this to use the project on a PC. It needs about 1 GB of memory, so stop the other parts first: `docker compose stop`.
+
+| Guard | What it does | File |
+| --- | --- | --- |
+| Few rights | Kubernetes refuses a container that runs as root or wants special rights | `namespace.yaml` |
+| Closed network | Only the backend reaches the database. The database reaches nobody | `network.yaml` |
+| Local only | Only programs on this computer reach the backend | `cluster.yaml` |
+| Few secrets | Kubernetes gets four settings, and not the keys for the AI model and the GitHub App | `scripts/kubernetes_secret.py` |
+| Limits | Each container gets at most 256 MB of memory | `backend.yaml`, `database.yaml` |
+
+Docker Desktop brings `kubectl` along. Install kind once with `winget install Kubernetes.kind`, and open a new terminal. Then start the cluster, the programs and the settings, one command after the other:
+
+```
+kind create cluster --config infra/kubernetes/cluster.yaml
+```
+
+```
+kubectl apply -k infra/kubernetes
+```
+
+```
+python -m uv run --env-file .env python scripts/kubernetes_secret.py | kubectl apply -f -
+```
+
+```
+kubectl -n build-fixer get pods --watch
+```
+
+After one or two minutes, both show `1/1` and `Running`. The backend may start again once or twice, until the database is ready. Press Ctrl+C, then open http://127.0.0.1:8001/health. It shows `{"status":"ok"}`.
+
+To use it with the worker, let smee send to `http://127.0.0.1:8001/webhook`, and open a way to the database in a terminal of its own:
+
+```
+kubectl -n build-fixer port-forward service/database 5433:5432
+```
+
+Then set `DATABASE_URL=postgresql://build_fixer@127.0.0.1:5433/build_fixer` in `.env` and start the [worker](#worker).
+
+This deletes the cluster **and the jobs in its database**. The database of `compose.yaml` stays:
+
+```
+kind delete cluster --name build-fixer
+```
+
 ## Worker
 
 The worker takes one waiting job at a time, runs the [agent](#agent) and saves its report in the database. It is a program of its own, so a slow job never stops the backend from receiving messages.
@@ -428,7 +476,7 @@ python -m uv run --env-file .env python scripts/model_check.py
 
 ## Automatic checks
 
-GitHub runs eleven checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/`. The last three also run every Monday, because a new hole can be found in code that nobody has changed.
+GitHub runs twelve checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/`. The last three also run every Monday, because a new hole can be found in code that nobody has changed.
 
 | Check | Tool | What it looks for |
 | --- | --- | --- |
@@ -439,12 +487,13 @@ GitHub runs eleven checks on every pull request and on every change to the main 
 | Sandbox | pytest, Docker | Ways out of the sandbox, tried in real containers |
 | Database | pytest, PostgreSQL | Mistakes in the job queue, tried on a real database |
 | Monitoring | pytest, Prometheus, Grafana | Pictures without numbers, wrong warnings, and too many rights for Grafana |
+| Kubernetes | pytest, kind | Mistakes in the files for Kubernetes, tried in a real cluster: a new database pod, a stranger in the network, too many rights |
 | Secret scan | Gitleaks | Keys and passwords in any commit, old ones included |
 | Known holes | Trivy | Published security holes in our packages, and mistakes in our Dockerfile |
 | Images of others | Trivy | The same in the images that we use. It only writes a report and never turns red because of a hole |
 | Build, test and scan | Docker, pytest, Trivy | An [image of the backend](#docker-image) that does not start, has too many rights or has a published hole |
 
-On the main branch, a twelfth job then publishes the image.
+On the main branch, one more job then publishes the image.
 
 You do not need to run them on your own computer. If you want to, install [uv](https://docs.astral.sh/uv/) once with `python -m pip install uv`, then run these in the project folder:
 

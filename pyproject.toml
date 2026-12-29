@@ -66,17 +66,22 @@ ignore_missing_imports = true
 [tool.pytest]
 testpaths = ["tests"]
 # The agent tests use the fake GitHub in tests/mcp_server/harness.py too.
-pythonpath = ["tests/mcp_server", "tests/backend", "tests/agent", "tests/evaluation"]
+pythonpath = ["tests/mcp_server", "tests/backend", "tests/agent", "tests/evaluation", "scripts"]
 # These tests need more than Python, so they run only when somebody asks:
 # pytest -m live needs a key for the AI model, pytest -m docker needs Docker,
-# pytest -m database needs PostgreSQL, pytest -m monitoring needs the monitoring too, and
-# pytest -m image needs PostgreSQL and the image of the backend.
-addopts = ["-m", "not live and not docker and not database and not monitoring and not image"]
+# pytest -m database needs PostgreSQL, pytest -m monitoring needs the monitoring too,
+# pytest -m image needs PostgreSQL and the image of the backend, and pytest -m kubernetes
+# needs the cluster of infra/kubernetes.
+addopts = [
+    "-m",
+    "not (live or docker or database or monitoring or image or kubernetes)",
+]
 markers = [
     "live: asks the real AI model",
     "docker: starts real Docker containers",
     "database: uses a real PostgreSQL",
     "image: starts the real image of the backend",
+    "kubernetes: uses the real cluster",
     "monitoring: uses a real Prometheus, Grafana and PostgreSQL",
 ]
 strict = true

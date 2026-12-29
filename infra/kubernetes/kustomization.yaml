@@ -1,0 +1,9 @@
+# Everything that runs in the cluster: kubectl apply -k infra/kubernetes
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: build-fixer
+resources:
+  - namespace.yaml
+  - network.yaml
+  - database.yaml
+  - backend.yaml
