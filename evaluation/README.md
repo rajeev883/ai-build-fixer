@@ -2,7 +2,32 @@
 
 Stage 5. This folder holds 30 builds that are broken on purpose, with the right answer for each one, and the results of the agent.
 
-There are no results yet.
+## Results
+
+**These are not the final numbers.** We use these 20 builds to improve the agent. The final numbers come at the end, with the 10 hidden builds too.
+
+| | Round 1, 2026-12-29 |
+| --- | --- |
+| Builds | 20 |
+| Right cause | 17 of 20 |
+| Working fix | 7 of 12 |
+| Unproven fix | 5 of 12 |
+| Missed fix | 0 of 12 |
+| Correct refusal | 8 of 8 |
+| Wrong fix | 0 of 8 |
+| Average time | 74 seconds, without build 06 |
+| Average cost | $0.0040 at the normal price |
+
+The PC went to sleep during build 06, so its time (1651 seconds) says nothing. Its fix is fine, and it counts everywhere else. With it, the average is 152 seconds.
+
+**What went wrong in round 1, and what we changed:**
+
+| Builds | Problem | Change |
+| --- | --- | --- |
+| 18, 19, 21 | The sandbox ran only the tests, so it could not prove a fix for lint, formatting or types | It now runs these checks too, and a fix must pass all of them |
+| 11, 13 | The fix was not accepted as proven, because the error line names a folder that is different in the sandbox | Folders in front of a file name do not count any more |
+| 17, 25 | The agent saw only the last step with an error, and the real cause was in another step | It now sees the first failed step and all steps after it |
+| 29 | The cause was right, but the agent called it a failed test and not a flaky test | The prompt now explains each kind of problem |
 
 ## The builds
 
@@ -83,6 +108,5 @@ The time includes waiting for Groq's limit for each minute, so a paid plan would
 ## Limits
 
 - All builds come from one small Python app, and the same people made the agent and the builds. Real builds are messier.
-- The agent can prove a fix only with tests. For the 5 lint and type errors, it can suggest a fix but not open a pull request today.
 - GitHub shows "Checks" instead of the commit message as the title of 15 builds, probably because all branches were pushed at once. We keep the titles as GitHub gave them. The agent still sees the commit messages.
 - Builds 29 and 30 fail only sometimes. In 20 runs on one Linux computer, the tests failed 14 and 18 times. On GitHub, build 29 passed at first and was started again until it failed.

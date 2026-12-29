@@ -396,7 +396,7 @@ def create_server(
             Field(description="Test the code with this change. Nothing changes on GitHub."),
         ] = None,
     ) -> SandboxTestResult:
-        """Run the tests of the repository in a closed Docker container.
+        """Run the tests and the other checks of the repository in closed Docker containers.
 
         It takes up to a few minutes. The tests have no internet, no secrets and a read-only disk,
         so a test that needs one of them fails here, although it may pass on GitHub.
@@ -424,6 +424,7 @@ def create_server(
             exit_code=run.exit_code,
             duration_seconds=run.duration_seconds,
             is_cut=run.is_cut or output.is_cut,
+            failed_checks=list(run.failed_checks),
             output=output.text,
         )
         if ref is not None:

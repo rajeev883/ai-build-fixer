@@ -107,4 +107,5 @@ class SandboxTestResult(BaseModel):
     exit_code: int
     duration_seconds: float = Field(description="Time of the last step.")
     is_cut: bool = Field(description="True if the start of the output is not shown.")
+    failed_checks: list[str] = Field(description="Checks that did not pass, such as Tests or Lint.")
     output: str = Field(description="The end of the output. Secrets are replaced by [REMOVED].")

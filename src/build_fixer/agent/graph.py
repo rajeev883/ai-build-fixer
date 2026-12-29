@@ -46,7 +46,12 @@ from build_fixer.agent.prompts import (
     mark,
     new_boundary,
 )
-from build_fixer.agent.proof import count_tests, find_test_problem, why_not_testable
+from build_fixer.agent.proof import (
+    count_tests,
+    describe_run,
+    find_test_problem,
+    why_not_testable,
+)
 from build_fixer.agent.protected import check_protected_file
 from build_fixer.agent.reading import shorten_end, show_changes, show_logs, show_lookup
 from build_fixer.agent.tools import BuildTools
@@ -387,7 +392,7 @@ class _Steps:
         count = count_tests(result["output"])
         reason = why_not_testable(result, _real_lines(_sure(state), state["log"]))
         return {
-            "tests_before": count.summary if count else "",
+            "tests_before": describe_run(result),
             "ran_before": count.ran if count else 0,
             "not_tested_reason": reason or "",
         }
@@ -447,8 +452,7 @@ class _Steps:
         if problem is not None:
             # The next question starts from the old file, so show what was tried.
             return {"no_fix_reasons": [f"This change was tried:\n{state['diff']}", problem]}
-        count = count_tests(result["output"])
-        return {"tests_after": count.summary if count else ""}
+        return {"tests_after": describe_run(result)}
 
     @staticmethod
     def _fixed(state: State) -> dict[str, Any]:

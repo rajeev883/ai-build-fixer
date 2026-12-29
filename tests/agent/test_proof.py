@@ -2,14 +2,20 @@ from typing import Any
 
 import pytest
 
-from build_fixer.agent.proof import count_tests, find_test_problem, why_not_testable
+from build_fixer.agent.proof import (
+    count_tests,
+    describe_run,
+    find_test_problem,
+    is_same_line,
+    why_not_testable,
+)
 
 LINE = "E       assert 0 == 10000"
 FAILED = f"{LINE}\n========= 2 failed, 16 passed in 0.90s ========="
 
 
 def result(outcome: str, output: str, *, step: str = "tests") -> dict[str, Any]:
-    return {"step": step, "outcome": outcome, "output": output}
+    return {"step": step, "outcome": outcome, "output": output, "failed_checks": []}
 
 
 @pytest.mark.parametrize(
@@ -33,6 +39,43 @@ def test_counts_the_tests_that_ran(output: str, summary: str | None, ran: int) -
 
 def test_the_same_failure_can_prove_a_fix() -> None:
     assert why_not_testable(result("failed", FAILED), ["something else", LINE]) is None
+
+
+@pytest.mark.parametrize(
+    ("line", "output"),
+    [
+        (
+            "E   ImportError: cannot import name 'a' (/home/runner/work/shop/src/shop/main.py)",
+            "E   ImportError: cannot import name 'a' (/work/code/src/shop/main.py)",
+        ),
+        (
+            "##[error]src/shop/main.py:3:28: F401 `os` imported but unused",
+            "::error title=ruff,line=3::src/shop/main.py:3:28: F401 `os` imported but unused",
+        ),
+    ],
+)
+def test_the_same_line_can_look_a_little_different(line: str, output: str) -> None:
+    assert is_same_line(line, f"before\n{output}\nafter")
+
+
+@pytest.mark.parametrize(
+    ("line", "output"),
+    [
+        ("Error in /home/runner/shop/main.py", "Error in /work/code/shop/prices.py"),
+        ("Error in src/shop/main.py", "Error in src/other/main.py"),
+        ("##[error]", "anything at all"),
+        ("/home/runner/work/shop/", "anything at all"),
+    ],
+)
+def test_other_lines_are_not_the_same(line: str, output: str) -> None:
+    assert not is_same_line(line, output)
+
+
+def test_the_summary_names_the_other_failed_checks() -> None:
+    run = result("failed", "== 18 passed in 0.9s ==") | {"failed_checks": ["Lint", "Types"]}
+
+    assert describe_run(run) == "18 passed. Failed: Lint, Types"
+    assert describe_run(run | {"failed_checks": ["Tests"]}) == "18 passed"
 
 
 @pytest.mark.parametrize(

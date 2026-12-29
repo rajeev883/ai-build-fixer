@@ -19,3 +19,18 @@ test_seconds = 120
 test_command = ["pytest", "-p", "no:cacheprovider"]
 # The folder that holds the Python packages. "." means the top folder.
 source_folder = "src"
+
+# These run after the tests. They find the same problems as the checks on GitHub, and a fix must
+# pass all of them. No cache, because the disk is read-only.
+[[project.other_checks]]
+name = "Lint"
+# With this format, the lines look like those in the log of GitHub.
+command = ["ruff", "check", "--no-cache", "--output-format=github"]
+
+[[project.other_checks]]
+name = "Formatting"
+command = ["ruff", "format", "--check", "--no-cache"]
+
+[[project.other_checks]]
+name = "Types"
+command = ["mypy", "--cache-dir=/dev/null"]

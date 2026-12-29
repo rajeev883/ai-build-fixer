@@ -1,11 +1,12 @@
 """Runs the tests of a repository in closed Docker containers.
 
 The code of the repository can do anything it wants, so it never runs on the computer itself.
-There are two containers, one after the other:
+There are two kinds of containers, one after the other:
 
 1. install: has internet, but runs no code of the repository. It unpacks the code and downloads
    the packages from the lock file.
-2. tests: runs the tests, without internet and with a read-only disk.
+2. tests: runs the tests, without internet and with a read-only disk. The other checks, such as
+   lint, run in the same way, each one in a container of its own.
 
 Neither gets a secret, a folder of the computer or the settings of our program. They share one
 Docker volume, which is deleted at the end.
@@ -17,14 +18,14 @@ import subprocess
 import time
 import uuid
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
 
 import anyio
 from anyio.abc import Process
 
-from build_fixer.sandbox.config import SandboxConfig
+from build_fixer.sandbox.config import Check, SandboxConfig
 from build_fixer.sandbox.errors import SandboxError
 
 LABEL = "build-fixer-sandbox"
@@ -49,6 +50,9 @@ INSTALL_SCRIPT = (
     " && uv sync --locked --no-install-project --no-install-workspace --no-build --no-progress"
 )
 
+# The name of the tests in the list of failed checks
+TESTS = "Tests"
+
 Step = Literal["install", "tests"]
 Outcome = Literal["passed", "failed", "timeout", "out_of_memory"]
 
@@ -62,6 +66,8 @@ class SandboxRun:
     # Raw text from the container. It can contain anything, also orders for the AI model.
     output: bytes
     is_cut: bool
+    # Names of the checks that did not pass
+    failed_checks: tuple[str, ...] = ()
 
 
 class Sandbox:
@@ -74,7 +80,11 @@ class Sandbox:
 
     @property
     def longest_seconds(self) -> int:
-        return self._limits.install_seconds + self._limits.test_seconds + DOCKER_SECONDS
+        return (
+            self._limits.install_seconds
+            + self._limits.test_seconds * (1 + len(self._project.other_checks))
+            + DOCKER_SECONDS
+        )
 
     async def run_tests(self, archive: bytes) -> SandboxRun:
         """Test the code in this .tar.gz, which has everything in one top folder, like GitHub's."""
@@ -86,19 +96,33 @@ class Sandbox:
                 installed = await self._run_step("install", name, stdin=archive)
                 if installed.outcome != "passed":
                     return installed
-                return await self._run_step("tests", name)
+                tests = await self._run_step("tests", name)
+                if tests.outcome not in ("passed", "failed"):
+                    return replace(tests, failed_checks=(TESTS,))
+                others = [
+                    (check.name, await self._run_step("tests", name, check=check))
+                    for check in self._project.other_checks
+                ]
+                return _join(tests, others)
             finally:
                 # Also when the time limit of the tool stops us in the middle of a step.
                 with anyio.move_on_after(CLEANUP_SECONDS, shield=True):
-                    await self._docker("rm", "--force", f"{name}-install", f"{name}-tests")
+                    await self._docker("rm", "--force", *self._containers(name))
                     await self._docker("volume", "rm", "--force", name)
 
-    async def _run_step(self, step: Step, name: str, *, stdin: bytes = b"") -> SandboxRun:
-        container = f"{name}-{step}"
+    def _containers(self, name: str) -> list[str]:
+        checks = [_container(name, "tests", check) for check in self._project.other_checks]
+        return [_container(name, "install"), _container(name, "tests"), *checks]
+
+    async def _run_step(
+        self, step: Step, name: str, *, check: Check | None = None, stdin: bytes = b""
+    ) -> SandboxRun:
+        container = _container(name, step, check)
         seconds = self._limits.install_seconds if step == "install" else self._limits.test_seconds
         start = time.monotonic()
         _, output, is_cut = await self._docker(
-            *self.container_arguments(step, volume=name, container=container), stdin=stdin
+            *self.container_arguments(step, volume=name, container=container, check=check),
+            stdin=stdin,
         )
         duration = time.monotonic() - start
 
@@ -124,7 +148,9 @@ class Sandbox:
             is_cut=is_cut,
         )
 
-    def container_arguments(self, step: Step, *, volume: str, container: str) -> list[str]:
+    def container_arguments(
+        self, step: Step, *, volume: str, container: str, check: Check | None = None
+    ) -> list[str]:
         """The arguments of "docker run". All guards of the sandbox are here."""
         limits = self._limits
         environment: Mapping[str, str]
@@ -137,7 +163,7 @@ class Sandbox:
             mount = f"type=volume,src={volume},dst=/work"
         else:
             seconds = limits.test_seconds
-            command = self._project.test_command
+            command = self._project.test_command if check is None else check.command
             # The project itself is not installed, so Python must be told where it is.
             environment = {"PYTHONPATH": f"/work/code/{self._project.source_folder}"}
             options = ["--network=none"]
@@ -223,6 +249,36 @@ async def _send(process: Process, data: bytes) -> None:
         if data:
             await process.stdin.send(data)
         await process.stdin.aclose()
+
+
+def _container(name: str, step: Step, check: Check | None = None) -> str:
+    end = f"-{check.name.lower().replace(' ', '-')}" if check else ""
+    return f"{name}-{step}{end}"
+
+
+def _join(tests: SandboxRun, others: Sequence[tuple[str, SandboxRun]]) -> SandboxRun:
+    """One result for all checks. It passes only if every check passes."""
+    if not others:
+        return replace(tests, failed_checks=() if tests.outcome == "passed" else (TESTS,))
+    runs = [(TESTS, tests), *others]
+    failed = [(name, run) for name, run in runs if run.outcome != "passed"]
+    parts = []
+    # The failed checks come last, because only the end of a long output is kept.
+    for name, run in sorted(runs, key=lambda pair: pair[1].outcome != "passed"):
+        parts.append(f"=== {name}: {run.outcome.replace('_', ' ')} ===\n".encode())
+        if name == TESTS or run.outcome != "passed":
+            parts.append(run.output.rstrip() + b"\n")
+    worst = failed[0][1] if failed else tests
+    output = b"".join(parts)
+    return SandboxRun(
+        step="tests",
+        outcome=worst.outcome,
+        exit_code=worst.exit_code,
+        duration_seconds=round(sum(run.duration_seconds for _, run in runs), 1),
+        output=output[-MAX_OUTPUT_BYTES:],
+        is_cut=len(output) > MAX_OUTPUT_BYTES or any(run.is_cut for _, run in runs),
+        failed_checks=tuple(name for name, _ in failed),
+    )
 
 
 def _outcome(exit_code: int, *, out_of_memory: bool, time_is_over: bool) -> Outcome:

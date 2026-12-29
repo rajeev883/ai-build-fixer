@@ -42,12 +42,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 30 builds of the sample app that are broken on purpose, with their logs and the right answers, in `evaluation/`. 10 of them stay hidden until the end.
 - `python -m build_fixer.evaluation`, which runs the agent on the broken builds, saves each result and counts the scores. It can stop and continue later.
 - The backend ignores branches that start with `case/`, so these builds never use up the budget.
+- Results of round 1 with 20 builds: right cause in 17, a proven fix in 7 of 12, no wrong fix. See `evaluation/README.md`.
+- The sandbox also runs lint, formatting and type checks, and a fix must pass all of them.
+- The agent sees every failed step of a job and the steps after it, and not only the last one with an error.
+- The prompt explains each kind of problem.
 - `compose.yaml`, which starts PostgreSQL on this computer.
 - New settings `GITHUB_WEBHOOK_SECRET` and `DATABASE_PASSWORD`.
 - A seventh automatic check, which tests the job queue on a real PostgreSQL.
 
 ### Fixed
 
+- A good fix for an import error was not accepted as proven, because the error line names another folder in the sandbox.
 - The report left out some special spaces that a model can write, so it showed "100,000paise".
 - The MCP server stopped at the start on Windows when a client started it from Git Bash inside VS Code.
 - Guards around every tool: allowed repository list, typed inputs, time limits, clear errors and an audit log.

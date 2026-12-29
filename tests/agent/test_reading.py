@@ -40,6 +40,42 @@ def test_a_log_without_an_error_mark_is_shown_to_the_end() -> None:
     assert show_logs({"failed_jobs": [job("one\ntwo")]}, 1000).endswith("one\ntwo")
 
 
+def test_also_shows_the_steps_after_the_error() -> None:
+    # The app did not start. Only the step after the failed one shows why.
+    log = (
+        "##[group]Run setup\nDownloading\n##[group]Run curl\nno answer\n##[error]exit code 7\n"
+        "##[group]Run docker logs shop\nNo module named 'shop'\nPost job cleanup.\ngit version"
+    )
+
+    shown = show_logs({"failed_jobs": [job(log)]}, 1000)
+
+    assert "Downloading" not in shown
+    assert "no answer\n##[error]exit code 7\n##[group]Run docker logs shop" in shown
+    assert shown.endswith("No module named 'shop'")
+
+
+def test_a_second_error_does_not_hide_the_first_one() -> None:
+    log = (
+        "##[group]Run docker build\nCOPY failed\n##[error]exit code 1\n"
+        "##[group]Run docker logs shop\nno such container\n##[error]exit code 1\nend"
+    )
+
+    assert "COPY failed" in show_logs({"failed_jobs": [job(log)]}, 1000)
+
+
+def test_a_long_step_does_not_push_out_a_short_one() -> None:
+    log = (
+        "##[group]Run first\n" + "a\n" * 500 + "last a\n##[error]one\n"
+        "##[group]Run second\nshort\n##[error]two"
+    )
+
+    shown = show_logs({"failed_jobs": [job(log)]}, 300)
+
+    assert "last a\n##[error]one" in shown
+    assert "short\n##[error]two" in shown
+    assert 250 < len(shown) < 400
+
+
 def test_all_failed_jobs_share_the_space() -> None:
     logs = {"failed_jobs": [job("a\n" * 500, "First"), job("b\n" * 500, "Second")]}
 

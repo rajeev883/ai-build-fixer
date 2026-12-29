@@ -95,6 +95,24 @@ async def test_a_failed_test_is_reported() -> None:
     assert (result.step, result.outcome, result.exit_code) == ("tests", "failed", 3)
 
 
+async def test_other_checks_run_in_their_own_containers() -> None:
+    config = small_config().model_dump()
+    # The tests leave a file behind. The other check must not see it.
+    config["project"]["other_checks"] = [
+        {
+            "name": "Lint",
+            "command": ["python", "-c", "import os; raise SystemExit(os.path.exists('/tmp/x'))"],
+        },
+        {"name": "Types", "command": ["python", "-c", "raise SystemExit(4)"]},
+    ]
+    sandbox = Sandbox(SandboxConfig.model_validate(config))
+
+    result = await sandbox.run_tests(project("open('/tmp/x', 'w').close()"))
+
+    assert (result.outcome, result.exit_code, result.failed_checks) == ("failed", 4, ("Types",))
+    assert leftovers() == ""
+
+
 async def test_the_tests_have_no_internet() -> None:
     result = await run(
         "import socket\n"

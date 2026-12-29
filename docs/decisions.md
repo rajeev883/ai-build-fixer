@@ -530,6 +530,18 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 
 **Why:** a round can take two days. If a prompt changes on the second day, the numbers would describe no real agent.
 
-**Good to know:** the number covers `src/build_fixer/agent/` and `config/agent.toml`. A change in the MCP server or the sandbox is not noticed.
+**Good to know:** the number covers the agent, the MCP server, the sandbox and their settings. In round 1 it covered only the agent and `config/agent.toml`.
 
 **Other option:** use the number of the Git commit. But then a change in a README would also end a round.
+
+### 48. A fix must pass lint, formatting and types too
+
+**Date:** 2026-12-29
+
+**Choice:** after the tests, the sandbox runs the other checks of the project. They are listed in `config/sandbox.toml`. A fix is proven only if everything passes.
+
+**Why:** in round 1, five good fixes could not be proven, three of them because the tests never failed. There was also a second problem: a fix could pass the tests but break lint, so the pull request would have been red.
+
+**Good to know:** each check runs in a container of its own, so the tests cannot influence the result of the others. A build takes longer now. The list fits our sample app, and another project needs its own.
+
+**Other option:** read the commands from the workflow file of the project. That works for more projects, but then text from the repository would decide what we run.

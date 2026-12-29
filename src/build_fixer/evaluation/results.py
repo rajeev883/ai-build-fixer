@@ -83,10 +83,16 @@ def to_result(
 
 
 def agent_version(config_path: Path = DEFAULT_CONFIG_PATH) -> str:
-    """Changes with every change in the agent or its settings, such as a new prompt."""
-    code = sorted(Path(agent.__path__[0]).glob("*.py"))
+    """Changes with every change in the agent, its tools or its settings, such as a new prompt."""
+    package = Path(agent.__path__[0]).parent
+    code = [
+        path
+        for part in ("agent", "mcp_server", "sandbox")
+        for path in sorted((package / part).glob("*"))
+        if path.is_file()
+    ]
     digest = hashlib.sha256()
-    for path in [*code, config_path]:
+    for path in [*code, config_path, config_path.with_name("sandbox.toml")]:
         # Read as text, so the line ends of Windows do not count as a change.
         digest.update(path.read_text(encoding="utf-8").encode())
     return digest.hexdigest()[:12]
