@@ -56,4 +56,9 @@ def write_report(report: Report) -> str:
 
 def printable(text: str) -> str:
     """Remove control characters: text from a log or a model could play tricks on a terminal."""
-    return "".join(character for character in text if character.isprintable() or character == "\n")
+    # A model can write special spaces, which do not count as printable. They become normal ones.
+    return "".join(
+        character if character.isprintable() or character == "\n" else " "
+        for character in text
+        if character.isprintable() or character.isspace()
+    )

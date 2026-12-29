@@ -38,12 +38,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Seventh tool, `open_fix_pull_request`. It opens a pull request on a new branch, only for a change that the sandbox has proven. A person must merge it.
 - Connection to a GitHub App, with a short-lived key for each pull request. New settings `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY_PATH`.
 - The worker opens a pull request after a proven fix. The report shows its address, or why there is none.
+- Stage 4 is done: on 2026-12-29, a message from GitHub about a broken build led to a tested pull request on a Windows PC, with the real model `openai/gpt-oss-120b`. The tests went from 1 failed, 17 passed to 18 passed, with 4 model calls and $0.0038 at the normal price. This is one build with one kind of failure, and the mistake was in the last commit.
 - `compose.yaml`, which starts PostgreSQL on this computer.
 - New settings `GITHUB_WEBHOOK_SECRET` and `DATABASE_PASSWORD`.
 - A seventh automatic check, which tests the job queue on a real PostgreSQL.
 
 ### Fixed
 
+- The report left out some special spaces that a model can write, so it showed "100,000paise".
 - The MCP server stopped at the start on Windows when a client started it from Git Bash inside VS Code.
 - Guards around every tool: allowed repository list, typed inputs, time limits, clear errors and an audit log.
 - New setting `AUDIT_LOG_PATH`.
