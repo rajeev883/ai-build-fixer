@@ -337,6 +337,20 @@ This deletes the cluster **and the jobs in its database**. The database of `comp
 kind delete cluster --name build-fixer
 ```
 
+### AWS demo
+
+> **Not tried on the real AWS yet.** Until now, the files were only checked with a fake AWS.
+
+`infra/aws/` describes one small server for a short demo, with Terraform. It runs the same Kubernetes files as this computer, and the worker next to it. [The steps are here](infra/README.md#aws-demo).
+
+| Guard | What it does |
+| --- | --- |
+| No open door | Nothing can connect to the server. It connects to GitHub, smee.io and AWS by itself |
+| Ends by itself | After 4 hours, the server switches off, and AWS deletes it together with its disk |
+| Small only | Terraform refuses every server that is not on a short list of small ones |
+| No secrets in Terraform | Terraform writes everything it knows into a file. So our secrets go another way, through the Parameter Store of AWS |
+| Closed for containers | A container on the server, such as the sandbox, cannot get the server's rights on AWS |
+
 ## Worker
 
 The worker takes one waiting job at a time, runs the [agent](#agent) and saves its report in the database. It is a program of its own, so a slow job never stops the backend from receiving messages.
@@ -476,7 +490,7 @@ python -m uv run --env-file .env python scripts/model_check.py
 
 ## Automatic checks
 
-GitHub runs twelve checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/`. The last three also run every Monday, because a new hole can be found in code that nobody has changed.
+GitHub runs thirteen checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/`. The last three also run every Monday, because a new hole can be found in code that nobody has changed.
 
 | Check | Tool | What it looks for |
 | --- | --- | --- |
@@ -488,6 +502,7 @@ GitHub runs twelve checks on every pull request and on every change to the main 
 | Database | pytest, PostgreSQL | Mistakes in the job queue, tried on a real database |
 | Monitoring | pytest, Prometheus, Grafana | Pictures without numbers, wrong warnings, and too many rights for Grafana |
 | Kubernetes | pytest, kind | Mistakes in the files for Kubernetes, tried in a real cluster: a new database pod, a stranger in the network, too many rights |
+| Terraform | Terraform, ShellCheck | Mistakes in the files for the AWS server. It uses a fake AWS and creates nothing |
 | Secret scan | Gitleaks | Keys and passwords in any commit, old ones included |
 | Known holes | Trivy | Published security holes in our packages, and mistakes in our Dockerfile |
 | Images of others | Trivy | The same in the images that we use. It only writes a report and never turns red because of a hole |

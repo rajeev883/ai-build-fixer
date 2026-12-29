@@ -1,0 +1,42 @@
+#!/bin/bash
+# Runs once, at the first start of the server. Its output is in /var/log/cloud-init-output.log
+set -euo pipefail
+
+# First of all the end: the server deletes itself, also if something below goes wrong.
+# A timer and not "shutdown +240", because that would be forgotten after a restart.
+cat > /etc/systemd/system/the-end.service <<'UNIT'
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/poweroff
+UNIT
+cat > /etc/systemd/system/the-end.timer <<'UNIT'
+[Timer]
+OnBootSec=${hours}h
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now the-end.timer
+
+dnf install --assumeyes docker git nodejs22 nodejs22-npm python3-pip
+systemctl enable --now docker
+pip3 install --no-cache-dir --only-binary :all: uv==0.13.9
+
+# The same versions as in the check "Kubernetes" on GitHub
+cd /usr/local/bin
+curl -sSfL --retry 3 -o kind \
+  https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64
+curl -sSfL --retry 3 -o kubectl https://dl.k8s.io/release/v1.37.0/bin/linux/amd64/kubectl
+sha256sum --check <<'SUMS'
+aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d  kind
+6129359f4e1f3848a5572ccb0b26cf28b8ca08cef38c95a765b2f64a2c961a2f  kubectl
+SUMS
+chmod +x kind kubectl
+
+git clone https://github.com/rajeev883/ai-build-fixer.git /opt/build-fixer
+cd /opt/build-fixer
+git checkout --detach ${revision}
+export HOME=/root PATH="$PATH:/usr/local/bin"
+uv sync --locked --no-dev
+uv run --no-sync python -m build_fixer.sandbox
+touch /opt/build-fixer-is-ready

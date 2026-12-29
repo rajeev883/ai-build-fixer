@@ -4,3 +4,6 @@
 *.patch -text
 # Read inside Linux containers, which do not know the line ends of Windows
 infra/monitoring/** text eol=lf
+# Run on a Linux server
+*.sh text eol=lf
+*.sh.tftpl text eol=lf
