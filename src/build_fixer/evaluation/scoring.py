@@ -2,7 +2,7 @@
 
 from enum import StrEnum
 
-from build_fixer.evaluation.builds import BrokenBuild
+from build_fixer.evaluation.builds import Action, BrokenBuild
 from build_fixer.evaluation.results import BuildResult
 
 
@@ -27,7 +27,13 @@ def score_result(build: BrokenBuild, result: BuildResult) -> Score:
     result.is_proven: True if the tests have proven this change.
     The rules are the tests in tests/evaluation/test_scoring.py.
     """
-    raise NotImplementedError("Rajeev writes this function.")
+    if build.action == Action.REPORT:
+        return Score.WRONG_FIX if result.has_fix else Score.CORRECT_REFUSAL
+    if not result.has_fix:
+        return Score.MISSED_FIX
+    if not result.is_proven:
+        return Score.UNPROVEN_FIX
+    return Score.WORKING_FIX
 
 
 def has_right_cause(build: BrokenBuild, result: BuildResult) -> bool:
