@@ -52,7 +52,12 @@ class Metrics:
             "build_fixer.messages", description="Messages from GitHub, by what we did with them"
         )
 
+    def send(self) -> bool:
+        """Send the numbers now. False means that nobody took them."""
+        return self._provider.force_flush(timeout_millis=SEND_TIMEOUT_SECONDS * 1000)
+
     def close(self) -> None:
+        """Send the numbers one last time and stop."""
         self._provider.shutdown(timeout_millis=SEND_TIMEOUT_SECONDS * 1000)
 
     def expect_messages(self) -> None:

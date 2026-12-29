@@ -47,7 +47,10 @@ def numbers() -> None:
     backend.expect_messages()
     worker = start_metrics("worker", DEFAULT_METRICS_URL)
     worker.watch_worker()
-    # Closing sends the numbers one last time.
+    assert backend.send()
+    # Prometheus needs two numbers with some time between them to see a change.
+    time.sleep(1)
+    backend.count_message("saved")
     backend.close()
     worker.close()
 
@@ -95,9 +98,14 @@ def test_the_user_of_grafana_can_only_read_numbers(command: str) -> None:
 
 
 def test_the_warnings_are_loaded_and_correct() -> None:
-    groups = httpx2.get(f"{PROMETHEUS}/api/v1/rules").json()["data"]["groups"]
-    assert len(groups[0]["rules"]) == 4
-    assert all(rule["health"] == "ok" for rule in groups[0]["rules"])
+    # Prometheus checks the rules every 15 seconds. Before the first time, they are "unknown".
+    for _ in range(30):
+        groups = httpx2.get(f"{PROMETHEUS}/api/v1/rules").json()["data"]["groups"]
+        health = [rule["health"] for rule in groups[0]["rules"]]
+        if "unknown" not in health:
+            break
+        time.sleep(1)
+    assert health == ["ok"] * 4
 
     folder = "/etc/prometheus"
     command = ["docker", "compose", "run", "--rm", "--no-deps", "-T"]
