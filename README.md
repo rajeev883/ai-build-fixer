@@ -25,7 +25,7 @@ An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safe
 - It never edits workflow files or security settings without asking a person.
 - It stops at a set number of attempts and a set cost for each build.
 
-These rules are the design. Each one will be linked to its code and tests as it is built.
+[The security check](docs/security.md) links each rule to its code and its tests, and lists the gaps that are still open.
 
 ## Folders
 
@@ -414,7 +414,7 @@ python -m uv run --env-file .env python scripts/model_check.py
 
 ## Automatic checks
 
-GitHub runs eight checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/checks.yml`.
+GitHub runs ten checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/`. The last two also run every Monday, because a new hole can be found in code that nobody has changed.
 
 | Check | Tool | What it looks for |
 | --- | --- | --- |
@@ -426,6 +426,8 @@ GitHub runs eight checks on every pull request and on every change to the main b
 | Database | pytest, PostgreSQL | Mistakes in the job queue, tried on a real database |
 | Monitoring | pytest, Prometheus, Grafana | Pictures without numbers, wrong warnings, and too many rights for Grafana |
 | Secret scan | Gitleaks | Keys and passwords in any commit, old ones included |
+| Known holes | Trivy | Published security holes in our packages, and mistakes in our Dockerfile |
+| Images of others | Trivy | The same in the images that we use. It only writes a report and never turns red because of a hole |
 
 You do not need to run them on your own computer. If you want to, install [uv](https://docs.astral.sh/uv/) once with `python -m pip install uv`, then run these in the project folder:
 
@@ -461,5 +463,6 @@ Copy `.env.example` to `.env` and put the real values in `.env`. Git ignores `.e
 
 ## More
 
+- [Security check](docs/security.md)
 - [Decisions and the reasons for them](docs/decisions.md)
 - [Changelog](CHANGELOG.md)

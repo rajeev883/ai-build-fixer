@@ -581,3 +581,27 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 **Good to know:** Prometheus accepts numbers from everybody who can reach it. So it listens only on this computer.
 
 **Other option:** Prometheus asks each program every few seconds. This is the classic way, and it notices a stopped program by itself. We notice it because its numbers stop for one minute.
+
+### 52. Trivy as a fixed image, and not as a GitHub Action
+
+**Date:** 2026-12-30
+
+**Choice:** we run Trivy from its official image with a fixed fingerprint, and not with its GitHub Action.
+
+**Why:** in March 2026, attackers replaced versions of Trivy and moved the names of its Action to their own code. A fingerprint always means the same program. A version name does not.
+
+**Good to know:** we must raise the version by hand from time to time. The list of known holes is always new, because Trivy downloads it at each run.
+
+**Other option:** Dependabot of GitHub, which also suggests updates. It fits well next to Trivy, but it does not look into Docker images.
+
+### 53. Holes in the images of others do not stop us
+
+**Date:** 2026-12-30
+
+**Choice:** a known hole in our own packages turns the check red. A hole in the images of PostgreSQL, Prometheus, Grafana or Python is only written in a report.
+
+**Why:** we can raise the version of a package at once. For an image we must wait for its makers. A check that is always red is soon ignored, and then it also hides the important cases.
+
+**Good to know:** so a person must read the report from time to time.
+
+**Other option:** a list of accepted holes. It is more exact, but for four images it would be long and old after a week.

@@ -1,0 +1,77 @@
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Every Monday at 9:00 in India. A new hole can be found in code that nobody has changed.
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Version 0.77.0. The fingerprint makes sure that it is always the same program: in March 2026,
+  # attackers replaced versions of Trivy and its GitHub Action. We do not use the Action.
+  TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+
+jobs:
+  packages:
+    name: Known holes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check our packages and our Dockerfile
+        # Red only if there is a serious hole and a newer version without it.
+        run: >
+          docker run --rm --volume "$PWD:/code:ro" "$TRIVY" filesystem
+          --scanners vuln,misconfig --include-dev-deps
+          --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress /code
+
+  images:
+    name: Images of others
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # Not a secret: compose.yaml only wants to see a value.
+      DATABASE_PASSWORD: only-for-this-check
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          require-checksums: true
+          python-version: "3.13"
+          enable-cache: true
+      - name: Build the sandbox
+        run: uv run --locked python -m build_fixer.sandbox
+      - name: List the holes in all images
+        # Only a report: we cannot repair the programs of others. We can only take a newer version.
+        # Trivy gets the sandbox as a file, so it never needs control over Docker.
+        run: |
+          mkdir scan
+          docker save --output scan/sandbox.tar "$(docker image ls --quiet build-fixer-sandbox)"
+          trivy() {
+            docker run --rm --volume "$PWD/scan:/scan" "$TRIVY" image --cache-dir /scan/cache \
+              --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --no-progress \
+              --quiet --report summary "$@"
+          }
+          {
+            echo '```text'
+            trivy --input /scan/sandbox.tar
+            for image in $(docker compose --profile monitoring config --images | sort --unique); do
+              trivy "$image"
+            done
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
