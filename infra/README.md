@@ -1,6 +1,6 @@
 # Infrastructure
 
-`monitoring/` holds the settings of Prometheus and Grafana (stage 6). [The README](../README.md#monitoring) explains how to start them.
+`monitoring/` holds the settings of Prometheus and Grafana (stage 6). [The monitoring guide](../docs/monitoring.md) explains how to start them.
 
 | File | What it is for |
 | --- | --- |
@@ -9,7 +9,7 @@
 | `reader.sql` | Makes the database user of Grafana, which can only read |
 | `grafana/` | The page, and where its numbers come from |
 
-`kubernetes/` runs the backend and a database in a small Kubernetes on this computer (stage 7). [The README](../README.md#kubernetes) explains how to start it.
+`kubernetes/` runs the backend and a database in a small Kubernetes on this computer (stage 7). [The deployment guide](../docs/deployment.md#kubernetes) explains how to start it.
 
 | File | What it is for |
 | --- | --- |
