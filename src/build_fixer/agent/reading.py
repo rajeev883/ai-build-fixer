@@ -31,23 +31,44 @@ def show_logs(logs: dict[str, Any], length: int) -> str:
     jobs = logs["failed_jobs"]
     parts = []
     for job in jobs:
-        useful = _failed_step(job["log"])
+        useful = _failed_steps(job["log"])
         steps = ", ".join(job["failed_steps"]) or "unknown"
         parts.append(
-            f"Job: {job['name']}. Failed step: {steps}\n"
-            + shorten_start(useful, length // len(jobs))
+            f"Job: {job['name']}. Failed step: {steps}\n" + _share(useful, length // len(jobs))
         )
     return "\n\n".join(parts)
 
 
-def _failed_step(log: str) -> str:
-    """Cut a log to the step with the last error. Without an error mark, keep all of it."""
-    before, mark, after = log.rpartition("\n##[error]")
-    if not mark:
-        return log
-    # Before this step, GitHub prepared the computer. After the error, it only cleans up.
-    _, start, step = before.rpartition("##[group]Run ")
-    return start + step + mark + after.partition("\n")[0]
+def _failed_steps(log: str) -> list[str]:
+    """Cut a log to the first step with an error and the steps after it.
+
+    After an error, GitHub runs only steps that should help to find the cause, such as
+    "show the log of the app". Without an error mark, keep the whole log.
+    """
+    first, *others = log.split("\n##[group]Run ")
+    steps = [first, *(f"##[group]Run {step}" for step in others)]
+    failed = next((number for number, step in enumerate(steps) if "\n##[error]" in step), None)
+    if failed is None:
+        return [log]
+    return [_without_cleanup(step) for step in steps[failed:]]
+
+
+def _without_cleanup(step: str) -> str:
+    before, mark, after = step.rpartition("\n##[error]")
+    if mark:
+        return before + mark + after.partition("\n")[0]
+    return step.partition("\nPost job cleanup.")[0]
+
+
+def _share(steps: list[str], length: int) -> str:
+    """Shorten the steps together. What a short step does not need goes to the longer ones."""
+    shown = {}
+    left = length
+    by_length = sorted(range(len(steps)), key=lambda number: len(steps[number]))
+    for done, number in enumerate(by_length):
+        shown[number] = shorten_start(steps[number], left // (len(steps) - done))
+        left = max(0, left - len(shown[number]))
+    return "\n".join(shown[number] for number in range(len(steps)))
 
 
 def show_changes(changes: dict[str, Any], length: int) -> str:

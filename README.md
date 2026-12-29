@@ -100,17 +100,17 @@ python -m uv run --env-file .env python scripts/live_check.py
 
 ## Sandbox
 
-The code of a repository can do anything, so its tests never run directly on the computer. They run in two Docker containers, one after the other:
+The code of a repository can do anything, so its tests never run directly on the computer. They run in Docker containers, one after the other. Lint, formatting and types run after the tests, each one in a container of its own:
 
-| | 1. Install | 2. Tests |
+| | 1. Install | 2. Tests and other checks |
 | --- | --- | --- |
 | What it does | Unpacks the code and downloads the packages from `uv.lock` | Runs the tests |
 | Runs code of the repository? | No | Yes |
 | Internet | Yes | No |
 | Disk | Can write only to one volume, which is deleted at the end | Can only read, except for temporary files |
-| Time limit | 3 minutes | 2 minutes |
+| Time limit | 3 minutes | 2 minutes for each check |
 
-Both containers have these guards:
+All containers have these guards:
 
 | Guard | What it does |
 | --- | --- |
@@ -188,8 +188,8 @@ The agent writes a fix at most twice. A fix must pass these rules, or the report
 
 Then the tests decide, in `proof.py`:
 
-- **Without the fix,** the tests must fail in the sandbox with a line that is also in the build log. Otherwise they cannot prove anything.
-- **With the fix,** all tests must pass, and at least as many must run as before. So a fix that ends the tests early is refused.
+- **Without the fix,** the tests or another check must fail in the sandbox with a line that is also in the build log. Otherwise they cannot prove anything.
+- **With the fix,** all tests, lint, formatting and types must pass, and at least as many must run as before. So a fix that ends the tests early is refused.
 
 If the sandbox cannot prove the fix, for example because Docker is not running, the report shows the fix and says "NOT TESTED" with the reason. Passing tests do not prove that a fix is right, so a person always decides.
 
@@ -341,7 +341,7 @@ On 2026-12-29, the whole way ran once on a Windows PC with 8 GB of memory, with 
 
 ## Evaluation
 
-30 builds that are broken on purpose measure how often the agent is right. [evaluation/README.md](evaluation/README.md) explains the builds, the scores and how to run it. There are no results yet.
+30 builds that are broken on purpose measure how often the agent is right. [evaluation/README.md](evaluation/README.md) explains the builds, the scores and how to run it, and shows the results of the first round.
 
 ## AI model
 

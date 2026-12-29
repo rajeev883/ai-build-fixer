@@ -22,9 +22,17 @@ class SandboxLimits(Section):
     test_seconds: int = Field(gt=0)
 
 
+class Check(Section):
+    # Shown to people and to the model, so it must be a simple name.
+    name: str = Field(pattern=r"^[A-Za-z][A-Za-z ]{0,29}$")
+    command: list[Annotated[str, Field(min_length=1)]] = Field(min_length=1)
+
+
 class ProjectCommands(Section):
     test_command: list[Annotated[str, Field(min_length=1)]] = Field(min_length=1)
     # A folder inside the repository, such as "src" or "backend/src"
+    # Lint, types and similar. They run after the tests, each one in a container of its own.
+    other_checks: list[Check] = []
     source_folder: str = Field(pattern=r"^(\.|[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*)$")
 
 

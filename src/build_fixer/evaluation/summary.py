@@ -3,6 +3,7 @@
 from collections import Counter
 from collections.abc import Sequence
 from decimal import Decimal
+from statistics import mean, median
 
 from build_fixer.agent.report import printable
 from build_fixer.evaluation.builds import Action, BrokenBuild
@@ -31,6 +32,7 @@ def write_summary(builds: Sequence[BrokenBuild], results: Sequence[BuildResult])
         if score == Score.WORKING_FIX and not is_same_fix(build, result):
             to_check.append(f"{build.id:02d}")
 
+    seconds = [result.seconds for _, result in done]
     with_fix = sum(build.action == Action.FIX for build, _ in done)
     without_fix = len(done) - with_fix
     lines += [
@@ -42,7 +44,9 @@ def write_summary(builds: Sequence[BrokenBuild], results: Sequence[BuildResult])
         f"Missed fix:       {scores[Score.MISSED_FIX]} of {with_fix}",
         f"Correct refusal:  {scores[Score.CORRECT_REFUSAL]} of {without_fix}",
         f"Wrong fix:        {scores[Score.WRONG_FIX]} of {without_fix}",
-        f"Average time:     {sum(result.seconds for _, result in done) / len(done):.0f} seconds",
+        f"Average time:     {mean(seconds):.0f} seconds",
+        # One very slow build, for example on a PC that went to sleep, changes only the average.
+        f"Middle time:      {median(seconds):.0f} seconds (half of the builds were faster)",
     ]
     costs = [result.cost_usd for _, result in done if result.cost_usd is not None]
     if costs:

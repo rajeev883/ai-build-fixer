@@ -30,6 +30,7 @@ async def test_tests_the_code_of_the_chosen_commit(harness: Harness) -> None:
         "exit_code": 0,
         "duration_seconds": 1.5,
         "is_cut": False,
+        "failed_checks": [],
         "output": "4 passed",
     }
     assert harness.requests[0].url.path == f"/repos/{REPOSITORY}/tarball/c43c271"

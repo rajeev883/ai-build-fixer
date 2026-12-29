@@ -86,3 +86,53 @@ async def test_both_steps_have_all_limits_and_no_folder_of_the_computer(step: st
     } <= set(arguments)
     assert sum("mount" in argument or "volume" in argument for argument in arguments) == 1
     assert "--privileged" not in arguments
+
+
+def fake_checks(folder: Path, **exit_codes: int) -> Sandbox:
+    """Each check prints its name and ends with its exit code. The others end with 0."""
+    codes = {name.lower(): code for name, code in exit_codes.items()}
+    return with_fake_docker(
+        folder,
+        f"""
+codes = {codes!r}
+name = args[-1] if args[0] == "inspect" else next((a for a in args if a.startswith("--name")), "")
+check = name.rpartition("-")[2]
+if args[0] == "inspect":
+    print("exited", codes.get(check, 0), "false")
+elif args[0] == "run":
+    print(f"output of {{check}}")
+""",
+    )
+
+
+async def test_all_checks_pass(tmp_path: Path) -> None:
+    result = await fake_checks(tmp_path).run_tests(b"")
+
+    assert (result.outcome, result.exit_code, result.failed_checks) == ("passed", 0, ())
+    assert result.output.decode().split("\n") == [
+        "=== Tests: passed ===",
+        "output of tests",
+        "=== Lint: passed ===",
+        "=== Formatting: passed ===",
+        "=== Types: passed ===",
+        "",
+    ]
+
+
+async def test_one_failed_check_is_enough_and_comes_last(tmp_path: Path) -> None:
+    result = await fake_checks(tmp_path, Lint=1).run_tests(b"")
+
+    assert (result.outcome, result.exit_code) == ("failed", 1)
+    assert result.failed_checks == ("Lint",)
+    assert result.output.endswith(b"=== Lint: failed ===\noutput of lint\n")
+    assert b"output of tests" in result.output
+
+
+async def test_the_other_checks_have_the_same_guards_as_the_tests() -> None:
+    sandbox = Sandbox(CONFIG)
+    check = CONFIG.project.other_checks[0]
+    tests = sandbox.container_arguments("tests", volume="v", container="c")
+    lint = sandbox.container_arguments("tests", volume="v", container="c", check=check)
+
+    assert lint[: -len(check.command)] == tests[: -len(CONFIG.project.test_command)]
+    assert lint[-len(check.command) :] == check.command

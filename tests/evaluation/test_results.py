@@ -38,11 +38,14 @@ def test_a_damaged_file_is_reported(tmp_path: Path) -> None:
 
 
 def test_the_version_changes_with_the_settings_of_the_agent(tmp_path: Path) -> None:
-    other = tmp_path / "agent.toml"
-    other.write_text(CONFIG.read_text(encoding="utf-8") + "\n# changed", encoding="utf-8")
+    for name in ("agent.toml", "sandbox.toml"):
+        (tmp_path / name).write_text(CONFIG.with_name(name).read_text(encoding="utf-8"), "utf-8")
+    copy = tmp_path / "agent.toml"
 
-    assert agent_version(CONFIG) == agent_version(CONFIG)
-    assert agent_version(CONFIG) != agent_version(other)
+    assert agent_version(copy) == agent_version(CONFIG)
+    with (tmp_path / "sandbox.toml").open("a", encoding="utf-8") as file:
+        file.write("# changed")
+    assert agent_version(copy) != agent_version(CONFIG)
 
 
 @pytest.mark.parametrize(
@@ -77,7 +80,11 @@ def test_summary_counts_and_names_the_fixes_to_check(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(summary, "score_result", fake_score)
     builds = [BUILDS[number] for number in (1, 3, 4, 8)]
     other = {"diff": RIGHT_DIFF.replace("+ 50", "+ 51")}
-    results = [result(1, **(PROVEN | other)), result(3, is_sure=False, **NOT_PROVEN), result(8)]
+    results = [
+        result(1, **(PROVEN | other)),
+        result(3, is_sure=False, **NOT_PROVEN),
+        result(8, seconds=1650.0),
+    ]
 
     text = write_summary(builds, results)
 
@@ -86,7 +93,8 @@ def test_summary_counts_and_names_the_fixes_to_check(monkeypatch: pytest.MonkeyP
     assert "Working fix:      1 of 2" in text
     assert "Unproven fix:     1 of 2" in text
     assert "Wrong fix:        1 of 1" in text
-    assert "Average time:     30 seconds" in text
+    assert "Average time:     570 seconds" in text
+    assert "Middle time:      30 seconds" in text
     assert "$0.0040" in text
     assert text.endswith("check them: 01")
 
