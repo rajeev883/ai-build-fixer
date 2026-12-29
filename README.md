@@ -120,6 +120,7 @@ To run the agent on a real build, follow [the setup guide](docs/setup.md). It ru
 | [Docker image, Kubernetes and AWS](docs/deployment.md) | The backend in a small cluster, and one server for a short demo |
 | [Automatic checks](docs/checks.md) | What GitHub checks on every pull request |
 | [Security check](docs/security.md) | Each safety rule with its code, its tests and its gaps |
+| [Questions and answers](docs/questions.md) | Short answers about every part, with the file to open |
 | [Decisions](docs/decisions.md) | What we chose, why, and what else was possible |
 | [Changelog](CHANGELOG.md) | What changed |
 
