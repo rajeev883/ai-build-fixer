@@ -629,3 +629,27 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 **Good to know:** the names `main` and the commit ID can be moved to a newer image, for example by the weekly build. Only the fingerprint always means the same image.
 
 **Other option:** build and publish in one job. It is shorter, and many projects do it.
+
+### 56. Plain files with Kustomize, and not Helm
+
+**Date:** 2026-12-30
+
+**Choice:** the files for Kubernetes are written out in full. Kustomize, which is part of `kubectl`, only puts them together.
+
+**Why:** we have one cluster and two programs. Everybody can read the files as they are.
+
+**Good to know:** the backend uses the image name `main`, which moves with every change. For a real service, the fingerprint of the image belongs here, so that going back to an older version is one line.
+
+**Other option:** Helm. It fills in templates, which is useful for many clusters with different settings, or for giving the project to others.
+
+### 57. The database runs in the cluster, for practice
+
+**Date:** 2026-12-30
+
+**Choice:** PostgreSQL runs in the cluster as a StatefulSet with a disk of its own.
+
+**Why:** it costs nothing, and it shows how Kubernetes keeps data when a pod is replaced. A test deletes the pod and finds the job again.
+
+**Good to know:** there is no backup, and deleting the cluster deletes the disk.
+
+**Other option:** a database service of a cloud, such as Amazon RDS. For a real service this is the better way, because backups and updates are included. It costs money every hour.

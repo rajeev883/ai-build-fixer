@@ -1,0 +1,14 @@
+# A small Kubernetes inside Docker, made by kind:
+#   kind create cluster --config infra/kubernetes/cluster.yaml
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: build-fixer
+nodes:
+  - role: control-plane
+    # Kubernetes 1.37.0, made for kind 0.33.0. The fingerprint means always the same image.
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    extraPortMappings:
+      # http://127.0.0.1:8001 leads to the backend. Only programs on this computer can reach it.
+      - containerPort: 30001
+        hostPort: 8001
+        listenAddress: 127.0.0.1

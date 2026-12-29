@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: build-fixer
+  labels:
+    # Kubernetes itself refuses a container here that runs as root or wants special rights.
+    pod-security.kubernetes.io/enforce: restricted

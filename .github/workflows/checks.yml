@@ -115,6 +115,63 @@ jobs:
       - name: Test every picture and warning
         run: uv run --locked pytest -m monitoring
 
+  kubernetes:
+    name: Kubernetes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      KIND_VERSION: "0.33.0"
+      KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+      KUBECTL_VERSION: "1.37.0"
+      KUBECTL_SHA256: 6129359f4e1f3848a5572ccb0b26cf28b8ca08cef38c95a765b2f64a2c961a2f
+      IMAGE: ghcr.io/rajeev883/ai-build-fixer:main
+      # Not secrets: the cluster exists only during the check.
+      ALLOWED_REPOSITORIES: rajeev883/build-fixer-sample-app
+      DATABASE_PASSWORD: only-for-this-check
+      GITHUB_WEBHOOK_SECRET: only-for-this-check-only-for-this-check
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          require-checksums: true
+          python-version: "3.13"
+          enable-cache: true
+      - name: Install kind and kubectl
+        run: |
+          mkdir "$RUNNER_TEMP/bin"
+          cd "$RUNNER_TEMP/bin"
+          curl -sSfL --retry 3 -o kind \
+            "https://github.com/kubernetes-sigs/kind/releases/download/v${KIND_VERSION}/kind-linux-amd64"
+          curl -sSfL --retry 3 -o kubectl \
+            "https://dl.k8s.io/release/v${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          echo "${KIND_SHA256}  kind" | sha256sum --check
+          echo "${KUBECTL_SHA256}  kubectl" | sha256sum --check
+          chmod +x kind kubectl
+          echo "$PWD" >> "$GITHUB_PATH"
+      - name: Start the cluster
+        run: kind create cluster --config infra/kubernetes/cluster.yaml --wait 120s
+      - name: Build the image from this code and give it to the cluster
+        run: |
+          docker build --tag "$IMAGE" .
+          kind load docker-image --name build-fixer "$IMAGE"
+      - name: Start the database and the backend
+        run: |
+          kubectl apply -k infra/kubernetes
+          uv run --locked python scripts/kubernetes_secret.py | kubectl apply -f -
+          kubectl -n build-fixer rollout status statefulset/database --timeout=120s
+          kubectl -n build-fixer rollout status deployment/backend --timeout=180s
+      - name: Test the cluster
+        run: uv run --locked pytest -m kubernetes
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          kubectl get pods --all-namespaces
+          kubectl -n build-fixer describe pods
+          kubectl -n build-fixer logs --all-containers --tail=50 --selector app
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-24.04

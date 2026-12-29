@@ -9,4 +9,15 @@
 | `reader.sql` | Makes the database user of Grafana, which can only read |
 | `grafana/` | The page, and where its numbers come from |
 
-Terraform and Kubernetes (kind) follow in stage 7. Nothing here creates a paid resource yet.
+`kubernetes/` runs the backend and a database in a small Kubernetes on this computer (stage 7). [The README](../README.md#kubernetes) explains how to start it.
+
+| File | What it is for |
+| --- | --- |
+| `cluster.yaml` | Makes the cluster with kind |
+| `kustomization.yaml` | The list of the files below |
+| `namespace.yaml` | A place of its own, with strict rules for containers |
+| `network.yaml` | Who may talk to whom |
+| `database.yaml` | PostgreSQL and its disk |
+| `backend.yaml` | The backend, and how Kubernetes sees that it works |
+
+Terraform follows in stage 7. Nothing here creates a paid resource yet.

@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: database
+spec:
+  # No address of its own: the name "database" leads directly to the one pod.
+  clusterIP: None
+  selector: {app: database}
+  ports: [{port: 5432}]
+---
+# A StatefulSet and not a Deployment: a new pod gets the same disk again.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: database
+spec:
+  serviceName: database
+  replicas: 1
+  selector:
+    matchLabels: {app: database}
+  template:
+    metadata:
+      labels: {app: database}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # The user "postgres" of this image
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: database
+          # The same PostgreSQL as in compose.yaml
+          image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+          env:
+            - {name: POSTGRES_USER, value: build_fixer}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: settings, key: DATABASE_PASSWORD}
+          ports: [{containerPort: 5432}]
+          readinessProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -U, build_fixer]
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql}
+            - {name: temporary, mountPath: /var/run/postgresql, subPath: run}
+            - {name: temporary, mountPath: /tmp, subPath: tmp}
+      volumes:
+        - name: temporary
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: {storage: 1Gi}

@@ -1,0 +1,47 @@
+# Nobody may talk to anybody, except for the ways below.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nothing-by-default
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# GitHub's messages come in. The signature decides which ones count.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend
+spec:
+  podSelector:
+    matchLabels: {app: backend}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{port: 8000}]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app: database}
+      ports: [{port: 5432}]
+    # Names, such as "database" and "api.github.com"
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    # GitHub, to look for missed builds. A rule can name addresses but not "github.com".
+    - ports: [{port: 443}]
+---
+# Only the backend reaches the database. The worker comes in with "kubectl port-forward".
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: database
+spec:
+  podSelector:
+    matchLabels: {app: database}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: backend}
+      ports: [{port: 5432}]
