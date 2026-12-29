@@ -653,3 +653,39 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 **Good to know:** there is no backup, and deleting the cluster deletes the disk.
 
 **Other option:** a database service of a cloud, such as Amazon RDS. For a real service this is the better way, because backups and updates are included. It costs money every hour.
+
+### 58. One server on AWS, and not EKS
+
+**Date:** 2026-12-30
+
+**Choice:** the AWS demo uses one small server, which runs the same small Kubernetes as the PC.
+
+**Why:** EKS, the Kubernetes service of AWS, costs $0.10 an hour before the first server is added. Our worker also needs Docker next to it, which a normal EKS server does not offer.
+
+**Good to know:** if this one server breaks, everything on it is gone. For a demo that is fine. For a real service it is not.
+
+**Other option:** EKS with several servers. AWS then looks after the control part of Kubernetes, and a broken server is replaced.
+
+### 59. The server deletes itself
+
+**Date:** 2026-12-30
+
+**Choice:** a timer on the server switches it off after 4 hours, and AWS is told to delete a server that switches off.
+
+**Why:** a forgotten server is the most common way to an unexpected bill. A server that is only switched off still costs money for its disk.
+
+**Good to know:** the timer is part of the first start. If that start fails very early, only `terraform destroy` helps, so it is always the last step. What stays behind, such as the empty network, costs nothing.
+
+**Other option:** a budget alarm of AWS. It is a good second guard, but it only sends an email, and often hours later.
+
+### 60. No open door, and secrets outside Terraform
+
+**Date:** 2026-12-30
+
+**Choice:** we enter the server through AWS Systems Manager, and GitHub's messages come through smee.io. The secrets go into the Parameter Store by hand.
+
+**Why:** a server without an open port cannot be attacked from outside, and no SSH key can be lost. Terraform saves everything it knows in its state file as plain text, so it must not know our secrets.
+
+**Good to know:** smee.io is made for development. A real service would receive the messages itself, with a domain and HTTPS.
+
+**Other option:** an open port 443 with a certificate. It is the right way for a real service, and too much for one afternoon.

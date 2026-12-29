@@ -172,6 +172,40 @@ jobs:
           kubectl -n build-fixer describe pods
           kubectl -n build-fixer logs --all-containers --tail=50 --selector app
 
+  # Checks the files only. There is no AWS account here, so nothing can be created.
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TERRAFORM_VERSION: "1.17.3"
+      TERRAFORM_SHA256: c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Terraform
+        working-directory: ${{ runner.temp }}
+        run: |
+          file="terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+          curl -sSfL --retry 3 -O "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/${file}"
+          echo "${TERRAFORM_SHA256}  ${file}" | sha256sum --check
+          unzip -q "$file" terraform -d bin
+          echo "$PWD/bin" >> "$GITHUB_PATH"
+      - name: Check the files
+        working-directory: infra/aws
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -lockfile=readonly
+          terraform validate
+          terraform test
+          shellcheck demo.sh
+      - name: Look if Amazon Linux still has the programs
+        run: |
+          packages=$(grep -oP '^dnf install --assumeyes \K.*' infra/aws/setup.sh.tftpl)
+          docker run --rm --env "PACKAGES=$packages" amazonlinux:2023 \
+            sh -c 'dnf install --quiet --assumeyes $PACKAGES && npx --version && pip3 --version'
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-24.04

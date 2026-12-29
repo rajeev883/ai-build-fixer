@@ -20,4 +20,49 @@
 | `database.yaml` | PostgreSQL and its disk |
 | `backend.yaml` | The backend, and how Kubernetes sees that it works |
 
-Terraform follows in stage 7. Nothing here creates a paid resource yet.
+## AWS demo
+
+**This part costs money.** On 2026-12-30, the server, its address and its disk cost about $0.09 an hour together in Mumbai, at the normal price and without tax. That is about $0.40 for the 4 hours after which the server deletes itself. The steps below were not tried on the real AWS yet.
+
+| File in `aws/` | What it is for |
+| --- | --- |
+| `versions.tf`, `.terraform.lock.hcl` | Which versions of Terraform and its AWS part we use |
+| `variables.tf` | What you can choose: region, size, hours, version of our code |
+| `main.tf` | The network, the rights and the server |
+| `setup.sh.tftpl` | Runs on the server at its first start and installs what it needs |
+| `demo.sh` | Starts the cluster, the worker and the messages on the server |
+| `outputs.tf` | Shows the command to enter the server |
+| `tests/` | Checks the plan with a fake AWS |
+
+You need Terraform, the AWS program `aws` with its Session Manager plugin, and an account in which `aws sts get-caller-identity` works. Stop the backend, the worker and smee on the PC first. Run everything in Git Bash in the project folder.
+
+1. Save the two secrets in the Parameter Store. It is free in this size:
+
+   ```
+   export AWS_REGION=ap-south-1
+   MSYS_NO_PATHCONV=1 aws ssm put-parameter --name /build-fixer/env --type SecureString --value file://.env
+   MSYS_NO_PATHCONV=1 aws ssm put-parameter --name /build-fixer/key --type SecureString --value file://PATH_OF_YOUR_PRIVATE_KEY
+   ```
+
+2. Create the server. Read the plan before you type `yes`:
+
+   ```
+   terraform -chdir=infra/aws init
+   terraform -chdir=infra/aws apply -var "revision=$(git rev-parse origin/main)"
+   ```
+
+3. After about five minutes, enter the server with the command that Terraform shows, and start everything:
+
+   ```
+   sudo /opt/build-fixer/infra/aws/demo.sh YOUR_SMEE_ADDRESS
+   sudo journalctl -fu worker
+   ```
+
+4. **Delete everything**, also if the server has already deleted itself:
+
+   ```
+   terraform -chdir=infra/aws destroy -var "revision=$(git rev-parse origin/main)"
+   MSYS_NO_PATHCONV=1 aws ssm delete-parameters --names /build-fixer/env /build-fixer/key
+   ```
+
+   Then look at the EC2 page of the AWS website, in the region Mumbai. It must show no running instance.
