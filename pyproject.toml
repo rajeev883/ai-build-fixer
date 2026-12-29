@@ -64,7 +64,7 @@ ignore_missing_imports = true
 [tool.pytest]
 testpaths = ["tests"]
 # The agent tests use the fake GitHub in tests/mcp_server/harness.py too.
-pythonpath = ["tests/mcp_server", "tests/backend"]
+pythonpath = ["tests/mcp_server", "tests/backend", "tests/agent", "tests/evaluation"]
 # These tests need more than Python, so they run only when somebody asks:
 # pytest -m live needs a key for the AI model, pytest -m docker needs Docker,
 # and pytest -m database needs PostgreSQL.

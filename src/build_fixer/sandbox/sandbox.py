@@ -79,7 +79,7 @@ class Sandbox:
     async def run_tests(self, archive: bytes) -> SandboxRun:
         """Test the code in this .tar.gz, which has everything in one top folder, like GitHub's."""
         async with self._one_at_a_time:
-            await self._require_image()
+            await self.require_image()
             name = f"{LABEL}-{uuid.uuid4().hex}"
             try:
                 await self._must("volume", "create", "--label", LABEL, name)
@@ -170,7 +170,8 @@ class Sandbox:
             *command,
         ]
 
-    async def _require_image(self) -> None:
+    async def require_image(self) -> None:
+        """Raise SandboxError if Docker is not running or the sandbox is not set up."""
         code, _, _ = await self._docker("image", "inspect", IMAGE)
         if code == 0:
             return
