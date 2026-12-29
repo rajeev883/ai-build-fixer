@@ -24,7 +24,8 @@ from build_fixer.agent.run import run_agent
 from build_fixer.backend.errors import DatabaseError
 from build_fixer.backend.jobs import JobQueue, TakenJob
 from build_fixer.backend.meter import Meter, Outcome, outcome_of
-from build_fixer.backend.settings import load_database_settings
+from build_fixer.backend.metrics import JobClock, start_metrics
+from build_fixer.backend.settings import load_database_settings, load_metrics_url
 from build_fixer.mcp_server.settings import SettingsError, load_settings
 
 # How long to wait before looking for a new job again
@@ -40,11 +41,11 @@ RunJob = Callable[[TakenJob, Meter], Awaitable[tuple[str, Outcome]]]
 logger = logging.getLogger(__name__)
 
 
-async def work(queue: JobQueue, run_job: RunJob, config: AgentConfig) -> None:
+async def work(queue: JobQueue, run_job: RunJob, config: AgentConfig, job_clock: JobClock) -> None:
     """Take jobs until somebody stops the program."""
     while True:
         try:
-            found_job = await work_once(queue, run_job, config)
+            found_job = await work_once(queue, run_job, config, job_clock)
         except DatabaseError as error:
             # The database may only be restarting.
             logger.error("%s", error)
@@ -57,6 +58,7 @@ async def work_once(
     queue: JobQueue,
     run_job: RunJob,
     config: AgentConfig,
+    job_clock: JobClock,
     *,
     timeout_seconds: float = JOB_TIMEOUT_SECONDS,
 ) -> bool:
@@ -67,7 +69,7 @@ async def work_once(
     logger.info("Job %s: run %s of %s, try %s.", job.id, job.run_id, job.repository, job.tries)
     meter = Meter(config)
     try:
-        with anyio.fail_after(timeout_seconds):
+        with job_clock.running(), anyio.fail_after(timeout_seconds):
             report, outcome = await run_job(job, meter)
     except Exception as error:
         cause = first_error(error)
@@ -137,10 +139,13 @@ def main() -> None:
     if settings.app_id is None:
         print("The GitHub App is not set up, so the worker only writes reports.")
     print("The worker waits for jobs. Press Ctrl+C to stop.", flush=True)
+    metrics = start_metrics("worker", load_metrics_url(os.environ))
     try:
-        anyio.run(work, queue, run_job, config)
+        anyio.run(work, queue, run_job, config, metrics.watch_worker())
     except KeyboardInterrupt:
         sys.exit("Stopped.")
+    finally:
+        metrics.close()
 
 
 if __name__ == "__main__":

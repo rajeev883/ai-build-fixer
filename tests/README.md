@@ -12,4 +12,6 @@ Automatic tests for the code in `src/build_fixer/`. GitHub runs them on every pu
 
 `backend/` tests the web server that receives messages from GitHub. The database is a fake there, except in `backend/test_database.py`: it needs a real PostgreSQL, so it runs only with `pytest -m database`. GitHub runs it as a check of its own.
 
+`monitoring/` starts nothing by itself. It needs the real Prometheus, Grafana and PostgreSQL, so it runs only with `pytest -m monitoring`. GitHub runs it as a check of its own. It adds a job to the database, so do not run it on a computer with real jobs.
+
 `sandbox/` tests the sandbox. `sandbox/test_docker.py` attacks real Docker containers, so it runs only with `pytest -m docker`. GitHub runs it as a check of its own. `sandbox/data/` holds a small project whose build program is a trap: the tests fail if the sandbox ever runs it with internet.

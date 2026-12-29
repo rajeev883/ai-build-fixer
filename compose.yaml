@@ -1,4 +1,6 @@
-# The database for this computer. Start it with: docker compose up -d --wait database
+# The database and the monitoring for this computer. They start separately:
+#   docker compose up -d --wait database
+#   docker compose up -d --wait grafana
 services:
   database:
     # PostgreSQL 18.7. The fingerprint makes sure that it is always the same image.
@@ -18,5 +20,87 @@ services:
       interval: 2s
       retries: 30
 
+  # Makes the database user of Grafana, then stops by itself.
+  monitoring-user:
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    profiles: [monitoring]
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${DATABASE_PASSWORD}
+      # No ":?" here: without the monitoring, the setting may be empty.
+      MONITORING_PASSWORD: ${MONITORING_PASSWORD:-}
+    volumes:
+      - ./infra/monitoring/reader.sql:/reader.sql:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        test -n "$$MONITORING_PASSWORD" || { echo "Fill in MONITORING_PASSWORD in .env"; exit 1; }
+        psql -h database -U build_fixer -q -v password="$$MONITORING_PASSWORD" -f /reader.sql
+    mem_limit: 64m
+
+  prometheus:
+    image: prom/prometheus:v3.17.0-distroless@sha256:da69494562e9fa47571082e3f58f1441f39c5056095f374105ba71480a32245e
+    profiles: [monitoring]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=500MB
+      # Take numbers from our programs. Only this computer can send some, see "ports".
+      - --web.enable-otlp-receiver
+      # A program that sends nothing for one minute counts as stopped.
+      - --query.lookback-delta=1m
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus:/prometheus
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+
+  grafana:
+    image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+    profiles: [monitoring]
+    depends_on:
+      monitoring-user:
+        condition: service_completed_successfully
+      prometheus:
+        condition: service_started
+    environment:
+      MONITORING_PASSWORD: ${MONITORING_PASSWORD:-}
+      # Tidy up memory before the limit below is reached.
+      GOMEMLIMIT: 400MiB
+      # Everybody on this computer may look. Only "admin" may change something.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: ${MONITORING_PASSWORD:-}
+      # Only the address http://localhost:3000 works, so another website cannot pretend to be it.
+      GF_SERVER_DOMAIN: localhost
+      GF_SERVER_ENFORCE_DOMAIN: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/pages/build-fixer.json
+      # Grafana sends nothing home and downloads nothing.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./infra/monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./infra/monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./infra/monitoring/grafana/pages:/etc/grafana/pages:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/health"]
+      interval: 3s
+      retries: 40
+
 volumes:
   database:
+  prometheus:

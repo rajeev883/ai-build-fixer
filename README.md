@@ -37,7 +37,7 @@ These rules are the design. Each one will be linked to its code and tests as it 
 | `src/build_fixer/backend/` | Webhook, queue and approval | 4 |
 | `tests/` | Automatic tests | 0 onwards |
 | `config/` | Model, price and limits of the agent, and limits of the sandbox | 2, 3 |
-| `compose.yaml` | Starts the database on this computer | 4 |
+| `compose.yaml` | Starts the database and the monitoring on this computer | 4, 6 |
 | `scripts/` | Small programs to run by hand | 1 onwards |
 | `evaluation/` | [30 builds broken on purpose](evaluation/README.md) and their right answers, later also the results | 5 |
 | `infra/` | Monitoring, Terraform and Kubernetes | 6, 7 |
@@ -322,6 +322,41 @@ The cost is the normal price from `config/agent.toml`. The free plan of Groq cha
 - Runs without the worker: `python -m build_fixer.agent` prints its own cost, and the [evaluation](evaluation/README.md) saves its costs in its results.
 - A try that ended because the PC turned off, and the tokens of a question that the model did not answer correctly or in time.
 
+## Monitoring
+
+One page in Grafana shows if the backend and the worker are running, the waiting jobs, the costs, the time and the result of each try, and warnings.
+
+```mermaid
+flowchart LR
+    backend & worker -- live numbers, OpenTelemetry --> prometheus[(Prometheus)]
+    worker -- cost and result of each try --> database[(PostgreSQL)]
+    prometheus --> grafana[Grafana page]
+    database --> grafana
+```
+
+The monitoring is optional and starts separately. Everything else works the same without it: the costs are in the database anyway, and only the live numbers of that time are missing.
+
+To set it up, write a `MONITORING_PASSWORD` in `.env` and start the backend once, so that the tables exist. Then run:
+
+```
+docker compose up -d --wait grafana
+```
+
+Open **http://localhost:3000**. You do not need to sign in to look. To stop only the monitoring:
+
+```
+docker compose stop grafana prometheus
+```
+
+| Guard | What it does | Where |
+| --- | --- | --- |
+| Local only | Grafana and Prometheus can be reached only from this computer | `compose.yaml` |
+| Own database user | Grafana can read the numbers of the jobs, but not the reports or errors, and can change nothing | `infra/monitoring/reader.sql` |
+| No private text | The live numbers hold only counts and times, never a log, a name or a key | `metrics.py` |
+| Little memory | At most 256 MB for Prometheus and 512 MB for Grafana. In our test they used about 40 and 400 MB | `compose.yaml` |
+
+There are four warnings, in `infra/monitoring/alerts.yml`: jobs wait but the worker is off, a job runs too long, the database does not answer, and a message was refused. They are shown only on the page. Nobody gets an email.
+
 ## GitHub App and messages
 
 This is needed once, for a repository that the agent may fix:
@@ -379,7 +414,7 @@ python -m uv run --env-file .env python scripts/model_check.py
 
 ## Automatic checks
 
-GitHub runs seven checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/checks.yml`.
+GitHub runs eight checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/checks.yml`.
 
 | Check | Tool | What it looks for |
 | --- | --- | --- |
@@ -389,6 +424,7 @@ GitHub runs seven checks on every pull request and on every change to the main b
 | Tests on Windows | pytest | The same tests on Windows, because the project runs on a Windows PC |
 | Sandbox | pytest, Docker | Ways out of the sandbox, tried in real containers |
 | Database | pytest, PostgreSQL | Mistakes in the job queue, tried on a real database |
+| Monitoring | pytest, Prometheus, Grafana | Pictures without numbers, wrong warnings, and too many rights for Grafana |
 | Secret scan | Gitleaks | Keys and passwords in any commit, old ones included |
 
 You do not need to run them on your own computer. If you want to, install [uv](https://docs.astral.sh/uv/) once with `python -m pip install uv`, then run these in the project folder:
@@ -417,6 +453,8 @@ The first run also creates a `.venv` folder with the right versions of the tools
 | `AWS_REGION` | Only for Bedrock | AWS region of the model |
 | `GITHUB_WEBHOOK_SECRET` | For the backend | Random text of at least 32 characters. GitHub signs its messages with it |
 | `DATABASE_PASSWORD` | For the backend | Password of the database. It is set at the first start of the database |
+| `MONITORING_PASSWORD` | For the monitoring | Password of Grafana, for its database user and for `admin`. Letters and numbers only |
+| `METRICS_URL` | No | Where the live numbers go. Empty means the Prometheus that `compose.yaml` starts |
 | `DATABASE_URL` | No | Address of the database. Empty means the one that `compose.yaml` starts |
 
 Copy `.env.example` to `.env` and put the real values in `.env`. Git ignores `.env`, so it stays on your computer. Never put a real key in `.env.example`, in code or in a screenshot.

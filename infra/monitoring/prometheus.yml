@@ -1,0 +1,9 @@
+# The backend and the worker send their numbers to Prometheus, so it has nobody to ask.
+global:
+  # How often the rules in alerts.yml are checked
+  evaluation_interval: 15s
+rule_files:
+  - alerts.yml
+otlp:
+  # Which part of the program sent a number. It becomes the label "job" anyway.
+  promote_resource_attributes: []

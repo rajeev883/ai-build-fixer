@@ -1,0 +1,19 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    jsonData:
+      timeInterval: 15s
+  - name: Database
+    uid: database
+    type: grafana-postgresql-datasource
+    url: database:5432
+    user: monitoring
+    jsonData:
+      database: build_fixer
+      sslmode: disable
+      maxOpenConns: 3
+    secureJsonData:
+      password: $MONITORING_PASSWORD

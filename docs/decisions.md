@@ -557,3 +557,27 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 **Good to know:** a test makes sure that both counts give the same cost. The saved cost never changes, also when the price in `config/agent.toml` does.
 
 **Other option:** add the cost to the error that the agent raises. Then there is only one count, but every new kind of error must remember to carry it.
+
+### 50. Costs from the database, live numbers from Prometheus
+
+**Date:** 2026-12-30
+
+**Choice:** Grafana reads costs and results from PostgreSQL. Prometheus holds only what is happening now, such as "is the worker running?".
+
+**Why:** Prometheus gets numbers only while it is running, and it estimates between them. That is fine for live numbers, but not for money. The database has every try exactly once.
+
+**Good to know:** the small counts of messages from GitHub can be a little wrong, for example in the first seconds after a start.
+
+**Other option:** everything in Prometheus. That is one source less, but a day without monitoring would be a day without costs.
+
+### 51. The programs send their numbers, without a Collector
+
+**Date:** 2026-12-30
+
+**Choice:** the backend and the worker send their numbers directly to Prometheus with OpenTelemetry.
+
+**Why:** the worker has no web server that Prometheus could ask. A separate OpenTelemetry Collector is useful for many programs and many receivers. We have two programs and one receiver.
+
+**Good to know:** Prometheus accepts numbers from everybody who can reach it. So it listens only on this computer.
+
+**Other option:** Prometheus asks each program every few seconds. This is the classic way, and it notices a stopped program by itself. We notice it because its numbers stop for one minute.

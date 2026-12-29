@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: build-fixer
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/pages

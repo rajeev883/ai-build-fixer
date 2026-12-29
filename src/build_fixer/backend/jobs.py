@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS jobs (
 )
 """
 
+STATUSES = ("waiting", "running", "done", "failed")
+
 # Since when we look after a repository
 CREATE_WATCHED = """
 CREATE TABLE IF NOT EXISTS watched (
@@ -137,6 +139,8 @@ FROM tries
 WHERE %(since)s::timestamptz IS NULL OR finished_at >= %(since)s
 """
 
+COUNT_JOBS = "SELECT status, count(*) FROM jobs GROUP BY status"
+
 LAST_TRIES = """
 SELECT job_id, try_number, finished_at, outcome, cost_usd, seconds
 FROM tries
@@ -228,6 +232,13 @@ class JobQueue:
         with self._connect() as connection:
             self._add_try(connection, job, spent)
             connection.execute(RETRY_JOB if may_retry else FAIL_JOB, values)
+
+    def count(self) -> dict[str, int]:
+        """How many jobs have which status."""
+        with self._connect() as connection:
+            rows = connection.execute(COUNT_JOBS).fetchall()
+        # A status without a job has no row, but it is still a number: zero.
+        return dict.fromkeys(STATUSES, 0) | {status: count for status, count in rows}
 
     def total(self, since: datetime | None) -> Total:
         """What all tries since this moment have used. None means since the first one."""

@@ -7,6 +7,7 @@ from fakes import CONFIG, FakeGroq, say
 from build_fixer.agent.errors import LimitReachedError, ModelError
 from build_fixer.backend.jobs import JobQueue, TakenJob
 from build_fixer.backend.meter import Meter, Outcome, Spent
+from build_fixer.backend.metrics import JobClock
 from build_fixer.backend.worker import RETRY_AFTER_SECONDS, work_once
 
 pytestmark = pytest.mark.anyio
@@ -47,7 +48,7 @@ async def test_saves_and_shows_the_report(capsys: pytest.CaptureFixture[str]) ->
     async def run_job(job: TakenJob, meter: Meter) -> tuple[str, Outcome]:
         return f"The report about run {job.run_id}", Outcome.TESTED_FIX
 
-    assert await work_once(queue, run_job, CONFIG) is True
+    assert await work_once(queue, run_job, CONFIG, JobClock()) is True
     assert queue.finished == [(JOB, "The report about run 7")]
     assert queue.failed == []
     assert [spent.outcome for spent in queue.spent] == [Outcome.TESTED_FIX]
@@ -58,7 +59,7 @@ async def test_says_when_no_job_waits() -> None:
     async def run_job(job: TakenJob, meter: Meter) -> tuple[str, Outcome]:
         raise AssertionError("There is no job.")
 
-    assert await work_once(FakeQueue(), run_job, CONFIG) is False
+    assert await work_once(FakeQueue(), run_job, CONFIG, JobClock()) is False
 
 
 @pytest.mark.parametrize(
@@ -81,7 +82,7 @@ async def test_an_error_is_saved_and_does_not_stop_the_worker(
     async def run_job(job: TakenJob, meter: Meter) -> tuple[str, Outcome]:
         raise error
 
-    assert await work_once(queue, run_job, CONFIG) is True
+    assert await work_once(queue, run_job, CONFIG, JobClock()) is True
     assert queue.failed == [(JOB, message, retry_after)]
     assert queue.finished == []
     is_limit = isinstance(error, LimitReachedError)
@@ -95,7 +96,7 @@ async def test_stops_a_job_that_takes_too_long() -> None:
         await anyio.sleep_forever()
         raise AssertionError
 
-    await work_once(queue, run_job, CONFIG, timeout_seconds=0.05)
+    await work_once(queue, run_job, CONFIG, JobClock(), timeout_seconds=0.05)
 
     assert queue.failed == [(JOB, "The agent took too long.", RETRY_AFTER_SECONDS)]
 
@@ -108,7 +109,7 @@ async def test_gives_the_job_back_when_somebody_stops_the_worker() -> None:
         raise AssertionError
 
     with anyio.move_on_after(0.05):
-        await work_once(queue, run_job, CONFIG)
+        await work_once(queue, run_job, CONFIG, JobClock())
 
     assert queue.failed == [(JOB, "The worker was stopped during this job.", 0)]
     assert queue.spent[0].outcome == Outcome.STOPPED
@@ -124,7 +125,7 @@ async def test_saves_the_cost_of_a_job_that_failed() -> None:
         await model.ainvoke("another question")
         raise ModelError("Groq did not answer.")
 
-    await work_once(queue, run_job, CONFIG)
+    await work_once(queue, run_job, CONFIG, JobClock())
 
     # The fake model says that each answer used 1000 and 100 tokens.
     spent = queue.spent[0]
