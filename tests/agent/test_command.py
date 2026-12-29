@@ -14,7 +14,7 @@ from build_fixer.agent.explanation import Explanation, Kind
 from build_fixer.agent.fix import Fix
 from build_fixer.agent.graph import Report
 from build_fixer.agent.limits import Usage
-from build_fixer.agent.report import write_report
+from build_fixer.agent.report import printable, write_report
 
 PROJECT_ROOT = Path(__file__).parents[2]
 
@@ -65,6 +65,10 @@ def test_shows_the_cause_and_the_proof() -> None:
     assert "3 model calls, $0.0012" in text
     # This code would clear the terminal.
     assert "\x1b" not in text
+
+
+def test_special_spaces_become_normal_spaces() -> None:
+    assert printable("100,000\u202fpaise\nor\u00a0more\x1b") == "100,000 paise\nor more"
 
 
 FIX = Fix(can_fix=True, summary="It includes the limit.", edits=[])

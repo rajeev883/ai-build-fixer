@@ -2,7 +2,7 @@
 
 An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safely, and opens a pull request for a person to approve.
 
-> **Status: stage 3 is done.** The agent explains a failed build and proves it with lines from the log. It also writes a small fix and tests it in the sandbox. Stage 4 has started: the backend receives messages about failed builds, and a worker runs the agent for each one. If the tests prove the fix, it opens a pull request for a person to review. This whole way was not yet tried with the real GitHub App and the real AI model.
+> **Status: stage 4 is done.** When a build fails, GitHub sends a message to the backend, and a worker runs the agent. If the tests in the sandbox prove the fix, the agent opens a pull request, and a person reviews it. This worked in one live test, see [Live test](#live-test). Stage 5 will measure how often it works.
 
 ## How it will work
 
@@ -49,7 +49,7 @@ These rules are the design. Each one will be linked to its code and tests as it 
 - [x] 1. MCP server with the read-only tools
 - [x] 2. Agent that explains a failure, with no fixing yet
 - [x] 3. Docker sandbox and fix writing
-- [ ] 4. Pull requests, webhook, queue and approval
+- [x] 4. Pull requests, webhook, queue and approval
 - [ ] 5. Evaluation on 30 builds broken on purpose
 - [ ] 6. Monitoring, cost tracking and a security check
 - [ ] 7. Terraform, Kubernetes and a short AWS demo
@@ -306,6 +306,37 @@ To read the report of job 1:
 ```
 docker compose exec database psql -U build_fixer -At -c "SELECT report FROM jobs WHERE id = 1"
 ```
+
+## GitHub App and messages
+
+This is needed once, for a repository that the agent may fix:
+
+1. **Protect the main branch** with a rule that asks for a pull request and one approval. Do this first, see [Pull requests](#pull-requests).
+2. **Open a channel** on [smee.io](https://smee.io/new). It passes GitHub's messages on to this computer. It is free, and only for development.
+3. **Create a GitHub App.** The webhook address is the smee address, and the secret is `GITHUB_WEBHOOK_SECRET`. Permissions: Actions read-only, Contents and Pull requests read and write. Event: Workflow run.
+4. **Create a private key** for the App, keep the file outside this folder, and install the App only on the repositories in `ALLOWED_REPOSITORIES`.
+
+Then run this in a terminal of its own, next to the backend and the worker:
+
+```
+npx smee-client@3.1.1 --url YOUR_SMEE_ADDRESS --target http://127.0.0.1:8000/webhook
+```
+
+Version 3.1.1 works with Node 18 and newer. Newer versions need Node 20.18 or newer. Everybody who knows the smee address can read the messages, so keep it private.
+
+## Live test
+
+On 2026-12-29, the whole way ran once on a Windows PC with 8 GB of memory, with the real GitHub, the real model `openai/gpt-oss-120b` and Docker Desktop:
+
+| Step | Result |
+| --- | --- |
+| Broken build | [Pull request 3](https://github.com/rajeev883/build-fixer-sample-app/pull/3) of the sample app: the tax was calculated before the discount |
+| Cause | Correct, with two lines from the log |
+| Tests in the sandbox | 1 failed, 17 passed without the fix, and 18 passed with it |
+| Fix | [Pull request 4](https://github.com/rajeev883/build-fixer-sample-app/pull/4): one line, opened by the App, all four checks green |
+| Used | 4 model calls, $0.0038 at the normal price |
+
+**What this does not show:** it is one build with one kind of failure. The last commit held the mistake, and the agent sees the last commits, so this was an easy case. The search for missed builds and the second try after a problem were tested only with automatic tests.
 
 ## AI model
 
