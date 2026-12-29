@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from build_fixer.backend.metrics import DEFAULT_METRICS_URL
 from build_fixer.mcp_server.settings import SettingsError, load_settings
 
 # The database that compose.yaml starts. The password is a setting of its own.
@@ -36,6 +37,10 @@ def load_database_settings(environment: Mapping[str, str]) -> DatabaseSettings:
         password=password,
         url=environment.get("DATABASE_URL", "").strip() or DEFAULT_DATABASE_URL,
     )
+
+
+def load_metrics_url(environment: Mapping[str, str]) -> str:
+    return environment.get("METRICS_URL", "").strip() or DEFAULT_METRICS_URL
 
 
 def load_backend_settings(environment: Mapping[str, str]) -> BackendSettings:

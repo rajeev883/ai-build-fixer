@@ -17,6 +17,8 @@ dependencies = [
     "langchain-groq>=1.2.1",
     "langgraph>=1.3.6",
     "mcp>=2.4.1",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.2",
+    "opentelemetry-sdk>=1.46.2",
     "psycopg[binary]>=3.3.11",
     "pydantic>=2.14.4",
     "pyjwt[crypto]>=2.15.1",
@@ -67,11 +69,12 @@ testpaths = ["tests"]
 pythonpath = ["tests/mcp_server", "tests/backend", "tests/agent", "tests/evaluation"]
 # These tests need more than Python, so they run only when somebody asks:
 # pytest -m live needs a key for the AI model, pytest -m docker needs Docker,
-# and pytest -m database needs PostgreSQL.
-addopts = ["-m", "not live and not docker and not database"]
+# pytest -m database needs PostgreSQL, and pytest -m monitoring needs the monitoring too.
+addopts = ["-m", "not live and not docker and not database and not monitoring"]
 markers = [
     "live: asks the real AI model",
     "docker: starts real Docker containers",
     "database: uses a real PostgreSQL",
+    "monitoring: uses a real Prometheus, Grafana and PostgreSQL",
 ]
 strict = true

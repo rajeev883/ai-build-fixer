@@ -1,0 +1,61 @@
+# Checks the rules in alerts.yml with invented numbers: promtool test rules alerts_test.yml
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - name: jobs wait and the worker is off
+    interval: 1m
+    input_series:
+      - series: build_fixer_jobs{status="waiting"}
+        values: 2x10
+    alert_rule_test:
+      - alertname: Jobs wait but the worker is off
+        eval_time: 1m
+        exp_alerts: []
+      - alertname: Jobs wait but the worker is off
+        eval_time: 5m
+        exp_alerts:
+          - exp_annotations:
+              summary: Jobs are waiting, but the worker is not running. Start the worker.
+  - name: jobs wait and the worker works on one
+    interval: 1m
+    input_series:
+      - series: build_fixer_jobs{status="waiting"}
+        values: 2x10
+      - series: build_fixer_up{job="worker"}
+        values: 1x10
+      - series: build_fixer_job_running_seconds{job="worker"}
+        values: 0+60x10
+      - series: build_fixer_database_up
+        values: 1x10
+      - series: build_fixer_messages_total{result="refused"}
+        values: 0x10
+    alert_rule_test:
+      - {alertname: Jobs wait but the worker is off, eval_time: 9m, exp_alerts: []}
+      - {alertname: A job runs too long, eval_time: 9m, exp_alerts: []}
+      - {alertname: The database does not answer, eval_time: 9m, exp_alerts: []}
+      - {alertname: A message was refused, eval_time: 9m, exp_alerts: []}
+  - name: everything goes wrong
+    interval: 1m
+    input_series:
+      - series: build_fixer_job_running_seconds{job="worker"}
+        values: 1300x10
+      - series: build_fixer_database_up
+        values: 0x10
+      - series: build_fixer_messages_total{result="refused"}
+        values: 0 0 1x8
+    alert_rule_test:
+      - alertname: A job runs too long
+        eval_time: 5m
+        exp_alerts:
+          - exp_annotations:
+              summary: One job has been running for more than 21 minutes. Look at the worker.
+      - alertname: The database does not answer
+        eval_time: 5m
+        exp_alerts:
+          - exp_annotations:
+              summary: The backend cannot reach the database. Start the database.
+      - alertname: A message was refused
+        eval_time: 5m
+        exp_alerts:
+          - exp_annotations:
+              summary: The backend refused a message, for example one without the right signature.

@@ -10,8 +10,9 @@ import uvicorn
 from build_fixer.backend.app import create_app
 from build_fixer.backend.errors import DatabaseError
 from build_fixer.backend.jobs import JobQueue
+from build_fixer.backend.metrics import start_metrics
 from build_fixer.backend.missed import save_missed_builds
-from build_fixer.backend.settings import BackendSettings, load_backend_settings
+from build_fixer.backend.settings import BackendSettings, load_backend_settings, load_metrics_url
 from build_fixer.mcp_server.allowed import AllowedRepositories
 from build_fixer.mcp_server.github import GitHubClient
 from build_fixer.mcp_server.settings import SettingsError
@@ -38,13 +39,19 @@ def main() -> None:
     except (SettingsError, DatabaseError) as error:
         sys.exit(f"Problem: {error}")
     print(f"New jobs for builds that failed while the backend was off: {missed}")
+    metrics = start_metrics("backend", load_metrics_url(os.environ))
+    metrics.watch_jobs(queue.count)
     app = create_app(
         webhook_secret=settings.webhook_secret,
         allowed=AllowedRepositories(settings.allowed_repositories),
         queue=queue,
+        metrics=metrics,
     )
     print(f"The backend waits for messages on http://{HOST}:{PORT}/webhook. Press Ctrl+C to stop.")
-    uvicorn.run(app, host=HOST, port=PORT)
+    try:
+        uvicorn.run(app, host=HOST, port=PORT)
+    finally:
+        metrics.close()
 
 
 if __name__ == "__main__":

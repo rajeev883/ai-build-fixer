@@ -1,0 +1,23 @@
+# Grafana shows these warnings on our page. Nobody gets an email.
+groups:
+  - name: build-fixer
+    rules:
+      - alert: Jobs wait but the worker is off
+        expr: max(build_fixer_jobs{status="waiting"}) > 0 unless on() max(build_fixer_up{job="worker"})
+        for: 2m
+        annotations:
+          summary: Jobs are waiting, but the worker is not running. Start the worker.
+      - alert: A job runs too long
+        # The worker itself stops a job after 20 minutes.
+        expr: max(build_fixer_job_running_seconds{job="worker"}) > 1260
+        annotations:
+          summary: One job has been running for more than 21 minutes. Look at the worker.
+      - alert: The database does not answer
+        expr: max(build_fixer_database_up) == 0
+        for: 1m
+        annotations:
+          summary: The backend cannot reach the database. Start the database.
+      - alert: A message was refused
+        expr: sum(increase(build_fixer_messages_total{result="refused"}[10m])) > 0
+        annotations:
+          summary: The backend refused a message, for example one without the right signature.

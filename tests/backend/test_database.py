@@ -219,3 +219,9 @@ def test_a_database_from_before_this_table_keeps_its_jobs(database: str, queue: 
 
     assert result(database)[0] == "done"
     assert queue.total(None).tries == 1
+
+
+def test_counts_the_jobs_by_status(queue: JobQueue) -> None:
+    queue.add(JOB)
+
+    assert queue.count() == {"waiting": 1, "running": 0, "done": 0, "failed": 0}
