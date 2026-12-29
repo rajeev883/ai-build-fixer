@@ -1,0 +1,15 @@
+{
+  "id": 52467113548,
+  "run_attempt": 1,
+  "name": "Checks",
+  "display_title": "Explain how to stop the app",
+  "head_branch": "case/12",
+  "head_sha": "a131897b3b5c8b00feef06baf7bca51f614947ce",
+  "event": "push",
+  "created_at": "2026-12-29T06:46:28Z",
+  "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52467113548",
+  "conclusion": "failure",
+  "head_repository": {
+    "full_name": "rajeev883/build-fixer-sample-app"
+  }
+}

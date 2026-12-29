@@ -1,0 +1,13 @@
+diff --git a/src/sample_shop/reports.py b/src/sample_shop/reports.py
+index fba300b..70e0d8f 100644
+--- a/src/sample_shop/reports.py
++++ b/src/sample_shop/reports.py
+@@ -1,6 +1,7 @@
+ """Numbers about past orders, for the owner of the shop."""
+ 
+-from collections import Counter, Iterable, Sequence
++from collections import Counter
++from collections.abc import Iterable, Sequence
+ from datetime import datetime, timedelta, timezone
+ 
+ from pydantic import BaseModel

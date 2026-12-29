@@ -1,0 +1,13 @@
+diff --git a/src/sample_shop/settings.py b/src/sample_shop/settings.py
+index ebda273..56b70fe 100644
+--- a/src/sample_shop/settings.py
++++ b/src/sample_shop/settings.py
+@@ -3,7 +3,7 @@
+ from pydantic import Field
+ from pydantic_settings import BaseSettings, SettingsConfigDict
+ 
+-from sample_shop.pricing import MAX_PERCENT
++MAX_PERCENT = 100
+ 
+ 
+ class Settings(BaseSettings):

@@ -8,7 +8,7 @@ import pytest
 PROJECT_ROOT = Path(__file__).parent.parent
 
 
-@pytest.mark.parametrize("part", ["mcp_server", "agent", "sandbox", "backend"])
+@pytest.mark.parametrize("part", ["mcp_server", "agent", "sandbox", "backend", "evaluation"])
 def test_each_part_can_be_imported(part: str) -> None:
     importlib.import_module(f"build_fixer.{part}")
 

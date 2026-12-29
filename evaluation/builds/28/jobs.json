@@ -1,0 +1,153 @@
+{
+  "total_count": 4,
+  "jobs": [
+    {
+      "id": 162309690266,
+      "name": "Docker image",
+      "conclusion": "failure",
+      "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52467115800/job/162309690266",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build the image",
+          "conclusion": "success"
+        },
+        {
+          "name": "Start the app",
+          "conclusion": "success"
+        },
+        {
+          "name": "Check that the app answers",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Show the app's log",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 162309690438,
+      "name": "Lint",
+      "conclusion": "success",
+      "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52467115800/job/162309690438",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run Lint",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 162309690447,
+      "name": "Tests",
+      "conclusion": "failure",
+      "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52467115800/job/162309690447",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run Tests",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Post Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 162309690551,
+      "name": "Types",
+      "conclusion": "failure",
+      "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52467115800/job/162309690551",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run Types",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Post Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

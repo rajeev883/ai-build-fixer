@@ -1,0 +1,11 @@
+diff --git a/src/sample_shop/shipping.py b/src/sample_shop/shipping.py
+index 1d3fe1b..ee28601 100644
+--- a/src/sample_shop/shipping.py
++++ b/src/sample_shop/shipping.py
+@@ -34,5 +34,5 @@ def shipping_fee(subtotal_paise: int, weight_grams: int, zone: Zone) -> int:
+     extra = ZONE_EXTRA_PAISE[zone]
+     if subtotal_paise >= FREE_FROM_PAISE:
+         return extra if zone == Zone.REMOTE else 0
+-    kilograms = weight_grams // 1000 + 1
++    kilograms = max(1, -(-weight_grams // 1000))
+     return BASE_FEE_PAISE + (kilograms - 1) * EXTRA_KILOGRAM_PAISE + extra

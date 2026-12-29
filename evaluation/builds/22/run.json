@@ -1,0 +1,15 @@
+{
+  "id": 52467112305,
+  "run_attempt": 1,
+  "name": "Checks",
+  "display_title": "Describe the list of products in the API",
+  "head_branch": "case/22",
+  "head_sha": "c00aa8bf7fbc09d8c518ce2a8ed39514bbd33270",
+  "event": "push",
+  "created_at": "2026-12-29T06:46:27Z",
+  "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52467112305",
+  "conclusion": "failure",
+  "head_repository": {
+    "full_name": "rajeev883/build-fixer-sample-app"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": 52467112454,
+  "run_attempt": 1,
+  "name": "Checks",
+  "display_title": "Ignore the folder of the profiler",
+  "head_branch": "case/25",
+  "head_sha": "b5bba6aabeae428a35c338f7d7ce250ad6e04610",
+  "event": "push",
+  "created_at": "2026-12-29T06:46:27Z",
+  "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52467112454",
+  "conclusion": "failure",
+  "head_repository": {
+    "full_name": "rajeev883/build-fixer-sample-app"
+  }
+}

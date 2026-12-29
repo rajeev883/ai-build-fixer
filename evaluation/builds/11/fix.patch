@@ -1,0 +1,22 @@
+diff --git a/src/sample_shop/main.py b/src/sample_shop/main.py
+index 80235da..a5b00e9 100644
+--- a/src/sample_shop/main.py
++++ b/src/sample_shop/main.py
+@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
+ from sample_shop.catalog import PRODUCTS, Product
+ from sample_shop.pricing import Quote, make_quote
+ from sample_shop.settings import Settings
+-from sample_shop.shipping import shipping_fee, zone_for_pincode
++from sample_shop.shipping import find_zone, shipping_fee
+ 
+ app = FastAPI(title="Sample Shop")
+ 
+@@ -42,7 +42,7 @@ def get_shipping_fee(
+     pincode: str, subtotal_paise: int = Query(ge=0), weight_grams: int = Query(gt=0)
+ ) -> dict[str, int]:
+     try:
+-        zone = zone_for_pincode(pincode)
++        zone = find_zone(pincode)
+     except ValueError as error:
+         raise HTTPException(status_code=422, detail=str(error)) from error
+     return {"fee_paise": shipping_fee(subtotal_paise, weight_grams, zone)}

@@ -1,2 +1,4 @@
 # Keep real logs byte for byte, also on Windows
 *.log -text
+# The same for the right fixes: other line ends would make them useless
+*.patch -text

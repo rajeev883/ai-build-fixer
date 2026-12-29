@@ -39,6 +39,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Connection to a GitHub App, with a short-lived key for each pull request. New settings `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY_PATH`.
 - The worker opens a pull request after a proven fix. The report shows its address, or why there is none.
 - Stage 4 is done: on 2026-12-29, a message from GitHub about a broken build led to a tested pull request on a Windows PC, with the real model `openai/gpt-oss-120b`. The tests went from 1 failed, 17 passed to 18 passed, with 4 model calls and $0.0038 at the normal price. This is one build with one kind of failure, and the mistake was in the last commit.
+- 30 builds of the sample app that are broken on purpose, with their logs and the right answers, in `evaluation/`. 10 of them stay hidden until the end.
+- The backend ignores branches that start with `case/`, so these builds never use up the budget.
 - `compose.yaml`, which starts PostgreSQL on this computer.
 - New settings `GITHUB_WEBHOOK_SECRET` and `DATABASE_PASSWORD`.
 - A seventh automatic check, which tests the job queue on a real PostgreSQL.

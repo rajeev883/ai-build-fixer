@@ -477,3 +477,37 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 **Good to know:** a try that stops in the middle can leave a branch without a pull request. It does no harm, and a person can delete it.
 
 **Other option:** one fixed name for each build. It looks tidier, but a second try would have to overwrite the first one.
+
+### 43. The broken builds are real, and their logs are saved
+
+**Date:** 2026-12-29
+
+**Choice:** each of the 30 builds failed for real on GitHub Actions. We keep its log and GitHub's description of it in `evaluation/builds/`.
+
+**Why:** a log that we write ourselves would be too clean. GitHub deletes old logs, and with saved ones everybody can repeat the evaluation later with the same input.
+
+**Good to know:** the code of the builds stays on the branches `case/01` to `case/30` of the sample app. If somebody deletes these branches, the evaluation cannot be repeated.
+
+**Other option:** take failed builds from other public projects. They are more real, but the right answer is often unclear, and the code belongs to other people.
+
+### 44. Some builds must not be fixed
+
+**Date:** 2026-12-29
+
+**Choice:** for 12 of the 30 builds, the right answer is to name the cause and change nothing.
+
+**Why:** an agent that always writes a fix would look good if every build had one. A wrong fix costs more than no fix, because a person may trust it.
+
+**Other option:** only builds with a fix. The number would be higher, but it would hide the most dangerous mistakes.
+
+### 45. Ten builds stay hidden
+
+**Date:** 2026-12-29
+
+**Choice:** we improve the prompts with 20 builds. The other 10 are used only for the final numbers. Both groups hold every kind of failure.
+
+**Why:** if we change a prompt until all 30 builds pass, we only learn that it works for these 30.
+
+**Good to know:** the hidden builds are public in this repository, and we wrote them ourselves. "Hidden" means that we do not run the agent on them early. It is a promise and not a lock.
+
+**Other option:** use all 30 for both. That gives more examples, but the final numbers would be too good.

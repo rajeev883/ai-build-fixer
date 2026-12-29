@@ -1,0 +1,12 @@
+diff --git a/src/sample_shop/coupons.py b/src/sample_shop/coupons.py
+index 74d3c10..a07d9b5 100644
+--- a/src/sample_shop/coupons.py
++++ b/src/sample_shop/coupons.py
+@@ -1,6 +1,6 @@
+ """Coupon codes that lower the price of an order."""
+ 
+-from datetime import date, timedelta
++from datetime import date
+ 
+ from pydantic import BaseModel
+ 

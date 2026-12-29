@@ -1,0 +1,15 @@
+{
+  "id": 52467110238,
+  "run_attempt": 1,
+  "name": "Checks",
+  "display_title": "Update uvicorn",
+  "head_branch": "case/16",
+  "head_sha": "fddee018bf2ef6e9077c65714559af789b79ea7f",
+  "event": "push",
+  "created_at": "2026-12-29T06:46:26Z",
+  "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52467110238",
+  "conclusion": "failure",
+  "head_repository": {
+    "full_name": "rajeev883/build-fixer-sample-app"
+  }
+}

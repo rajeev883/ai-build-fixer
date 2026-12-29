@@ -1,0 +1,153 @@
+{
+  "total_count": 4,
+  "jobs": [
+    {
+      "id": 162309671770,
+      "name": "Lint",
+      "conclusion": "failure",
+      "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52467110238/job/162309671770",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run Lint",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Post Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 162309672099,
+      "name": "Tests",
+      "conclusion": "failure",
+      "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52467110238/job/162309672099",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run Tests",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Post Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 162309672157,
+      "name": "Types",
+      "conclusion": "failure",
+      "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52467110238/job/162309672157",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run Types",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Post Run astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 162309672259,
+      "name": "Docker image",
+      "conclusion": "failure",
+      "html_url": "https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52467110238/job/162309672259",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build the image",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Start the app",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Check that the app answers",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Show the app's log",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

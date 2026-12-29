@@ -1,0 +1,232 @@
+﻿2026-12-29T06:46:45.1987909Z Current runner version: '2.338.2'
+2026-12-29T06:46:45.2004493Z ##[group]Runner Image Provisioner
+2026-12-29T06:46:45.2005059Z Hosted Compute Agent
+2026-12-29T06:46:45.2005468Z Version: 20261111.635
+2026-12-29T06:46:45.2005884Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-29T06:46:45.2006297Z Build Date: 2026-11-11T01:49:01Z
+2026-12-29T06:46:45.2006775Z Worker ID: {fa3c0df0-1b9a-4ab8-abf3-b079247e7bc7}
+2026-12-29T06:46:45.2007226Z Region: southcentralus
+2026-12-29T06:46:45.2007606Z Cloud: Azure
+2026-12-29T06:46:45.2007945Z ##[endgroup]
+2026-12-29T06:46:45.2008657Z ##[group]Operating System
+2026-12-29T06:46:45.2009077Z Ubuntu
+2026-12-29T06:46:45.2009625Z 24.04.5
+2026-12-29T06:46:45.2009959Z LTS
+2026-12-29T06:46:45.2010284Z ##[endgroup]
+2026-12-29T06:46:45.2010615Z ##[group]Runner Image
+2026-12-29T06:46:45.2011020Z Image: ubuntu-24.04
+2026-12-29T06:46:45.2011392Z Version: 20261129.29.1
+2026-12-29T06:46:45.2012137Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-29T06:46:45.2012975Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-29T06:46:45.2013578Z ##[endgroup]
+2026-12-29T06:46:45.2014239Z ##[group]GITHUB_TOKEN Permissions
+2026-12-29T06:46:45.2015666Z Contents: read
+2026-12-29T06:46:45.2016186Z Metadata: read
+2026-12-29T06:46:45.2016561Z ##[endgroup]
+2026-12-29T06:46:45.2017821Z Secret source: Actions
+2026-12-29T06:46:45.2018409Z Cache mode: write
+2026-12-29T06:46:45.2018807Z Prepare workflow directory
+2026-12-29T06:46:45.2220737Z Prepare all required actions
+2026-12-29T06:46:45.2276986Z Getting action download info
+2026-12-29T06:46:45.5134856Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-29T06:46:45.7209448Z Complete job name: Docker image
+2026-12-29T06:46:45.7756264Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-29T06:46:45.7756740Z with:
+2026-12-29T06:46:45.7756992Z   persist-credentials: false
+2026-12-29T06:46:45.7757293Z   repository: rajeev883/build-fixer-sample-app
+2026-12-29T06:46:45.7759611Z   token: ***
+2026-12-29T06:46:45.7759840Z   ssh-strict: true
+2026-12-29T06:46:45.7760071Z   ssh-user: git
+2026-12-29T06:46:45.7760295Z   clean: true
+2026-12-29T06:46:45.7760532Z   sparse-checkout-cone-mode: true
+2026-12-29T06:46:45.7760810Z   fetch-depth: 1
+2026-12-29T06:46:45.7761041Z   fetch-tags: false
+2026-12-29T06:46:45.7761278Z   show-progress: true
+2026-12-29T06:46:45.7761515Z   lfs: false
+2026-12-29T06:46:45.7761737Z   submodules: false
+2026-12-29T06:46:45.7761976Z   set-safe-directory: true
+2026-12-29T06:46:45.7762244Z   allow-unsafe-pr-checkout: false
+2026-12-29T06:46:45.7762590Z ##[endgroup]
+2026-12-29T06:46:45.9476417Z Syncing repository: rajeev883/build-fixer-sample-app
+2026-12-29T06:46:45.9478169Z ##[group]Getting Git version info
+2026-12-29T06:46:45.9478871Z Working directory is '/home/runner/work/build-fixer-sample-app/build-fixer-sample-app'
+2026-12-29T06:46:45.9480250Z [command]/usr/bin/git version
+2026-12-29T06:46:45.9526149Z git version 2.56.1
+2026-12-29T06:46:45.9541066Z ##[endgroup]
+2026-12-29T06:46:45.9552273Z Temporarily overriding HOME='/home/runner/work/_temp/d80b302c-4a77-400b-adbd-aacfcc6ca52c' before making global git config changes
+2026-12-29T06:46:45.9553590Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T06:46:45.9556455Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/build-fixer-sample-app/build-fixer-sample-app
+2026-12-29T06:46:45.9596998Z Deleting the contents of '/home/runner/work/build-fixer-sample-app/build-fixer-sample-app'
+2026-12-29T06:46:45.9599495Z ##[group]Determining repository object format
+2026-12-29T06:46:45.9600365Z ##[endgroup]
+2026-12-29T06:46:45.9600955Z ##[group]Initializing the repository
+2026-12-29T06:46:45.9603924Z [command]/usr/bin/git init /home/runner/work/build-fixer-sample-app/build-fixer-sample-app
+2026-12-29T06:46:45.9702154Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-29T06:46:45.9703214Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-29T06:46:45.9704231Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-29T06:46:45.9705012Z hint: call:
+2026-12-29T06:46:45.9705642Z hint:
+2026-12-29T06:46:45.9706049Z hint: 	git config --global init.defaultBranch <name>
+2026-12-29T06:46:45.9706381Z hint:
+2026-12-29T06:46:45.9706697Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-29T06:46:45.9707184Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-29T06:46:45.9707635Z hint:
+2026-12-29T06:46:45.9707974Z hint: 	git branch -m <name>
+2026-12-29T06:46:45.9708356Z hint:
+2026-12-29T06:46:45.9708877Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-29T06:46:45.9710071Z Initialized empty Git repository in /home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git/
+2026-12-29T06:46:45.9722903Z [command]/usr/bin/git remote add origin https://github.com/rajeev883/build-fixer-sample-app
+2026-12-29T06:46:45.9775812Z ##[endgroup]
+2026-12-29T06:46:45.9776424Z ##[group]Disabling automatic garbage collection
+2026-12-29T06:46:45.9778242Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-29T06:46:45.9808151Z ##[endgroup]
+2026-12-29T06:46:45.9809320Z ##[group]Setting up auth
+2026-12-29T06:46:45.9809761Z Removing SSH command configuration
+2026-12-29T06:46:45.9812913Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T06:46:45.9845345Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T06:46:46.0135204Z Removing HTTP extra header
+2026-12-29T06:46:46.0138604Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T06:46:46.0173801Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T06:46:46.0349565Z Removing includeIf entries pointing to credentials config files
+2026-12-29T06:46:46.0352148Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T06:46:46.0393095Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T06:46:46.0573595Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-f9605f7b-aecc-4862-a292-e149ff68aee3.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-29T06:46:46.0611573Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git.path /home/runner/work/_temp/git-credentials-f9605f7b-aecc-4862-a292-e149ff68aee3.config
+2026-12-29T06:46:46.0646482Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-f9605f7b-aecc-4862-a292-e149ff68aee3.config
+2026-12-29T06:46:46.0682234Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-f9605f7b-aecc-4862-a292-e149ff68aee3.config
+2026-12-29T06:46:46.0716756Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-f9605f7b-aecc-4862-a292-e149ff68aee3.config
+2026-12-29T06:46:46.0750574Z ##[endgroup]
+2026-12-29T06:46:46.0751182Z ##[group]Fetching the repository
+2026-12-29T06:46:46.0755561Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +22b7099f9c7bebcddef4f77756598568761b8266:refs/remotes/origin/case/23
+2026-12-29T06:46:46.4380928Z From https://github.com/rajeev883/build-fixer-sample-app
+2026-12-29T06:46:46.4381739Z  * [new ref]         22b7099f9c7bebcddef4f77756598568761b8266 -> origin/case/23
+2026-12-29T06:46:46.4389390Z [command]/usr/bin/git branch --list --remote origin/case/23
+2026-12-29T06:46:46.4424839Z   origin/case/23
+2026-12-29T06:46:46.4430757Z [command]/usr/bin/git rev-parse refs/remotes/origin/case/23
+2026-12-29T06:46:46.4459402Z 22b7099f9c7bebcddef4f77756598568761b8266
+2026-12-29T06:46:46.4463313Z ##[endgroup]
+2026-12-29T06:46:46.4464057Z ##[group]Determining the checkout info
+2026-12-29T06:46:46.4465050Z ##[endgroup]
+2026-12-29T06:46:46.4467256Z [command]/usr/bin/git sparse-checkout disable
+2026-12-29T06:46:46.4518762Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-29T06:46:46.4553815Z ##[group]Checking out the ref
+2026-12-29T06:46:46.4556673Z [command]/usr/bin/git checkout --progress --force -B case/23 refs/remotes/origin/case/23
+2026-12-29T06:46:46.4619612Z Switched to a new branch 'case/23'
+2026-12-29T06:46:46.4623464Z branch 'case/23' set up to track 'origin/case/23'.
+2026-12-29T06:46:46.4627403Z ##[endgroup]
+2026-12-29T06:46:46.4667392Z [command]/usr/bin/git log -1 --format=%H
+2026-12-29T06:46:46.4697378Z 22b7099f9c7bebcddef4f77756598568761b8266
+2026-12-29T06:46:46.4704154Z ##[group]Removing auth
+2026-12-29T06:46:46.4704617Z Removing SSH command configuration
+2026-12-29T06:46:46.4706613Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T06:46:46.4740709Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T06:46:46.4920928Z Removing HTTP extra header
+2026-12-29T06:46:46.4923018Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T06:46:46.4956455Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T06:46:46.5133477Z Removing includeIf entries pointing to credentials config files
+2026-12-29T06:46:46.5138207Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T06:46:46.5170719Z includeif.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git.path
+2026-12-29T06:46:46.5171916Z includeif.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git/worktrees/*.path
+2026-12-29T06:46:46.5172913Z includeif.gitdir:/github/workspace/.git.path
+2026-12-29T06:46:46.5173607Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-29T06:46:46.5177775Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git.path
+2026-12-29T06:46:46.5206556Z /home/runner/work/_temp/git-credentials-f9605f7b-aecc-4862-a292-e149ff68aee3.config
+2026-12-29T06:46:46.5213856Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-f9605f7b\-aecc\-4862\-a292\-e149ff68aee3\.config
+2026-12-29T06:46:46.5253959Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git/worktrees/*.path
+2026-12-29T06:46:46.5282148Z /home/runner/work/_temp/git-credentials-f9605f7b-aecc-4862-a292-e149ff68aee3.config
+2026-12-29T06:46:46.5287486Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/build-fixer-sample-app/build-fixer-sample-app/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-f9605f7b\-aecc\-4862\-a292\-e149ff68aee3\.config
+2026-12-29T06:46:46.5326645Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-29T06:46:46.5355835Z /github/runner_temp/git-credentials-f9605f7b-aecc-4862-a292-e149ff68aee3.config
+2026-12-29T06:46:46.5361641Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-f9605f7b\-aecc\-4862\-a292\-e149ff68aee3\.config
+2026-12-29T06:46:46.5420101Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-29T06:46:46.5448200Z /github/runner_temp/git-credentials-f9605f7b-aecc-4862-a292-e149ff68aee3.config
+2026-12-29T06:46:46.5453661Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-f9605f7b\-aecc\-4862\-a292\-e149ff68aee3\.config
+2026-12-29T06:46:46.5489242Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T06:46:46.5667542Z Removing credentials config '/home/runner/work/_temp/git-credentials-f9605f7b-aecc-4862-a292-e149ff68aee3.config'
+2026-12-29T06:46:46.5674102Z ##[endgroup]
+2026-12-29T06:46:46.5834859Z ##[group]Run docker build --tag sample-shop .
+2026-12-29T06:46:46.5835295Z [36;1mdocker build --tag sample-shop .[0m
+2026-12-29T06:46:46.5871432Z shell: /usr/bin/bash -e {0}
+2026-12-29T06:46:46.5871732Z ##[endgroup]
+2026-12-29T06:46:47.0352853Z #0 building with "default" instance using docker driver
+2026-12-29T06:46:47.0353511Z 
+2026-12-29T06:46:47.0353816Z #1 [internal] load build definition from Dockerfile
+2026-12-29T06:46:47.0354629Z #1 transferring dockerfile: 739B done
+2026-12-29T06:46:47.0355272Z #1 DONE 0.0s
+2026-12-29T06:46:47.0355543Z 
+2026-12-29T06:46:47.0355959Z #2 [internal] load metadata for docker.io/library/python:3.13-slim
+2026-12-29T06:46:47.1960472Z #2 ...
+2026-12-29T06:46:47.1960851Z 
+2026-12-29T06:46:47.1961254Z #3 [auth] library/python:pull token for registry-1.docker.io
+2026-12-29T06:46:47.1962029Z #3 DONE 0.0s
+2026-12-29T06:46:47.3468881Z 
+2026-12-29T06:46:47.3469622Z #2 [internal] load metadata for docker.io/library/python:3.13-slim
+2026-12-29T06:46:47.5804374Z #2 DONE 0.7s
+2026-12-29T06:46:47.6120900Z 
+2026-12-29T06:46:47.6121497Z #4 [internal] load .dockerignore
+2026-12-29T06:46:47.6122381Z #4 transferring context: 177B done
+2026-12-29T06:46:47.6122999Z #4 DONE 0.0s
+2026-12-29T06:46:47.6123321Z 
+2026-12-29T06:46:47.6123561Z #5 [internal] load build context
+2026-12-29T06:46:47.6124296Z #5 transferring context: 112.50kB done
+2026-12-29T06:46:47.6125077Z #5 DONE 0.0s
+2026-12-29T06:46:47.6125455Z 
+2026-12-29T06:46:47.6125842Z #6 [build 4/8] COPY pyproject.toml uv.lock ./
+2026-12-29T06:46:47.6126642Z #6 CACHED
+2026-12-29T06:46:47.6126985Z 
+2026-12-29T06:46:47.6127423Z #7 [build 2/8] RUN pip install --no-cache-dir uv==0.13.9
+2026-12-29T06:46:47.6128426Z #7 CACHED
+2026-12-29T06:46:47.6128793Z 
+2026-12-29T06:46:47.6129251Z #8 [build 3/8] WORKDIR /app
+2026-12-29T06:46:47.6130053Z #8 CACHED
+2026-12-29T06:46:47.6130410Z 
+2026-12-29T06:46:47.6131008Z #9 [build 5/8] RUN uv sync --locked --no-dev --no-install-project
+2026-12-29T06:46:47.6132308Z #9 CACHED
+2026-12-29T06:46:47.6132677Z 
+2026-12-29T06:46:47.6133010Z #10 [build 6/8] COPY README.md ./
+2026-12-29T06:46:47.6133845Z #10 CACHED
+2026-12-29T06:46:47.6134208Z 
+2026-12-29T06:46:47.6134647Z #11 [build 7/8] COPY source ./src
+2026-12-29T06:46:47.6140631Z #11 ERROR: failed to calculate checksum of ref f5c8a4f0-e844-4a68-8e0e-aef6d6f4d520::g55cmp41ax5gli27awtuuyt9t: "/source": not found
+2026-12-29T06:46:47.6142605Z 
+2026-12-29T06:46:47.6144101Z #12 [build 1/8] FROM docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
+2026-12-29T06:46:47.6147407Z #12 resolve docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f done
+2026-12-29T06:46:47.6150542Z #12 sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f 10.37kB / 10.37kB done
+2026-12-29T06:46:47.6153250Z #12 sha256:493c6c74ffc9a9c235ac232846b1fef2820e08dcdf3ac3218b31a9ca074ff66d 1.75kB / 1.75kB done
+2026-12-29T06:46:47.6156121Z #12 sha256:1aa6f25f1b9e3956c73e545a3d8077d93cde4396a8455a7fb29e46842bd3ca13 5.66kB / 5.66kB done
+2026-12-29T06:46:47.6158028Z #12 CANCELED
+2026-12-29T06:46:47.6158899Z ------
+2026-12-29T06:46:47.6159905Z  > [build 7/8] COPY source ./src:
+2026-12-29T06:46:47.6160953Z ------
+2026-12-29T06:46:47.6161809Z Dockerfile:10
+2026-12-29T06:46:47.6162656Z --------------------
+2026-12-29T06:46:47.6163709Z    8 |     RUN uv sync --locked --no-dev --no-install-project
+2026-12-29T06:46:47.6164978Z    9 |     COPY README.md ./
+2026-12-29T06:46:47.6165951Z   10 | >>> COPY source ./src
+2026-12-29T06:46:47.6167025Z   11 |     RUN uv sync --locked --no-dev --no-editable
+2026-12-29T06:46:47.6168186Z   12 |     
+2026-12-29T06:46:47.6168956Z --------------------
+2026-12-29T06:46:47.6171745Z ERROR: failed to build: failed to solve: failed to compute cache key: failed to calculate checksum of ref f5c8a4f0-e844-4a68-8e0e-aef6d6f4d520::g55cmp41ax5gli27awtuuyt9t: "/source": not found
+2026-12-29T06:46:47.6198879Z ##[error]Process completed with exit code 1.
+2026-12-29T06:46:47.6275980Z ##[group]Run docker logs sample-shop
+2026-12-29T06:46:47.6276714Z [36;1mdocker logs sample-shop[0m
+2026-12-29T06:46:47.6311244Z shell: /usr/bin/bash -e {0}
+2026-12-29T06:46:47.6311828Z ##[endgroup]
+2026-12-29T06:46:47.6534097Z Error response from daemon: No such container: sample-shop
+2026-12-29T06:46:47.6561181Z ##[error]Process completed with exit code 1.
+2026-12-29T06:46:47.6741783Z Post job cleanup.
+2026-12-29T06:46:47.7601947Z [command]/usr/bin/git version
+2026-12-29T06:46:47.7677031Z git version 2.56.1
+2026-12-29T06:46:47.7720006Z Temporarily overriding HOME='/home/runner/work/_temp/7fa8b80d-dfda-4423-8f2b-0a5eae5b7fd4' before making global git config changes
+2026-12-29T06:46:47.7724350Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-29T06:46:47.7729752Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/build-fixer-sample-app/build-fixer-sample-app
+2026-12-29T06:46:47.7777203Z Removing SSH command configuration
+2026-12-29T06:46:47.7787844Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-29T06:46:47.7823986Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-29T06:46:47.8033572Z Removing HTTP extra header
+2026-12-29T06:46:47.8038214Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-29T06:46:47.8072201Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-29T06:46:47.8264470Z Removing includeIf entries pointing to credentials config files
+2026-12-29T06:46:47.8290747Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-29T06:46:47.8314683Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-29T06:46:47.8669890Z Cleaning up orphan processes
