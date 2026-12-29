@@ -545,3 +545,15 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 **Good to know:** each check runs in a container of its own, so the tests cannot influence the result of the others. A build takes longer now. The list fits our sample app, and another project needs its own.
 
 **Other option:** read the commands from the workflow file of the project. That works for more projects, but then text from the repository would decide what we run.
+
+### 49. The worker counts the cost a second time
+
+**Date:** 2026-12-29
+
+**Choice:** the worker listens to the AI model and counts calls and tokens itself. It saves one row for each try in the table `tries`.
+
+**Why:** the agent has its own count, but that is lost when the agent stops with an error. Failed jobs cost money too, and those are the ones we most want to see. We also did not have to change the agent in the middle of an evaluation round.
+
+**Good to know:** a test makes sure that both counts give the same cost. The saved cost never changes, also when the price in `config/agent.toml` does.
+
+**Other option:** add the cost to the error that the agent raises. Then there is only one count, but every new kind of error must remember to carry it.

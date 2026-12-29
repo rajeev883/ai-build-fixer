@@ -7,6 +7,8 @@ import os
 import uuid
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import LiteralString
 
 import psycopg
@@ -16,6 +18,7 @@ from psycopg.conninfo import make_conninfo
 
 from build_fixer.backend.errors import DatabaseError
 from build_fixer.backend.jobs import JobQueue, TakenJob
+from build_fixer.backend.meter import Outcome, Spent
 from build_fixer.backend.settings import DEFAULT_DATABASE_URL
 from build_fixer.backend.webhook import Job
 
@@ -24,6 +27,7 @@ pytestmark = pytest.mark.database
 URL = os.environ.get("DATABASE_URL") or DEFAULT_DATABASE_URL
 PASSWORD = os.environ.get("DATABASE_PASSWORD", "")
 JOB = Job(repository="octo/shop", run_id=52233996492, run_attempt=1)
+SPENT = Spent(Outcome.CAUSE_ONLY, "a-model", 3, 1000, 100, Decimal("0.000401"), 12.5)
 
 
 @pytest.fixture
@@ -129,7 +133,7 @@ def test_eight_workers_never_take_the_same_job(queue: JobQueue) -> None:
 
 def test_saves_the_report(database: str, queue: JobQueue) -> None:
     queue.add(JOB)
-    queue.finish(take(queue), "The report")
+    queue.finish(take(queue), "The report", SPENT)
 
     assert result(database) == ("done", 1, "The report", None)
     assert queue.take() is None
@@ -137,13 +141,13 @@ def test_saves_the_report(database: str, queue: JobQueue) -> None:
 
 def test_a_failed_job_waits_and_gets_one_more_try(database: str, queue: JobQueue) -> None:
     queue.add(JOB)
-    queue.fail(take(queue), "Groq is busy.", 300)
+    queue.fail(take(queue), "Groq is busy.", 300, SPENT)
 
     assert result(database) == ("waiting", 1, None, "Groq is busy.")
     assert queue.take() is None
 
     change(database, "UPDATE jobs SET run_after = now()")
-    queue.fail(take(queue), "Groq is busy.", 0)
+    queue.fail(take(queue), "Groq is busy.", 0, SPENT)
 
     assert result(database) == ("failed", 2, None, "Groq is busy.")
     assert queue.take() is None
@@ -151,7 +155,7 @@ def test_a_failed_job_waits_and_gets_one_more_try(database: str, queue: JobQueue
 
 def test_some_errors_get_no_other_try(database: str, queue: JobQueue) -> None:
     queue.add(JOB)
-    queue.fail(take(queue), "The cost limit is reached.", None)
+    queue.fail(take(queue), "The cost limit is reached.", None, SPENT)
 
     assert result(database) == ("failed", 1, None, "The cost limit is reached.")
 
@@ -164,7 +168,7 @@ def test_a_job_that_was_left_behind_gets_one_more_try(database: str, queue: JobQ
 
     assert (second.id, second.tries) == (first.id, 2)
     # The first worker comes back after all. The job belongs to the second one now.
-    queue.finish(first, "Too late")
+    queue.finish(first, "Too late", SPENT)
     assert result(database) == ("running", 2, None, None)
 
     change(database, "UPDATE jobs SET started_at = now() - interval '31 minutes'")
@@ -174,3 +178,44 @@ def test_a_job_that_was_left_behind_gets_one_more_try(database: str, queue: JobQ
 
 def test_remembers_since_when_it_watches(queue: JobQueue) -> None:
     assert queue.watch("octo/shop") == queue.watch("octo/shop")
+
+
+def test_adds_up_what_the_tries_have_used(database: str, queue: JobQueue) -> None:
+    queue.add(JOB)
+    queue.fail(take(queue), "Groq is busy.", 0, SPENT)
+    queue.finish(take(queue), "The report", SPENT)
+    change(database, "UPDATE tries SET finished_at = now() - interval '2 days' WHERE try_number=1")
+
+    everything = queue.total(None)
+    assert (everything.tries, everything.model_calls, everything.tokens) == (2, 6, 2200)
+    assert everything.cost_usd == Decimal("0.000802")
+    assert queue.total(datetime.now(UTC) - timedelta(days=1)).tries == 1
+    assert [one.try_number for one in queue.last_tries(10)] == [2, 1]
+    assert len(queue.last_tries(1)) == 1
+
+
+def test_without_any_try_the_sum_is_zero(queue: JobQueue) -> None:
+    total = queue.total(None)
+
+    assert (total.tries, total.tokens, total.cost_usd) == (0, 0, Decimal(0))
+
+
+def test_a_worker_that_comes_too_late_still_saves_its_cost(database: str, queue: JobQueue) -> None:
+    queue.add(JOB)
+    first = take(queue)
+    change(database, "UPDATE jobs SET started_at = now() - interval '31 minutes'")
+    take(queue)
+    queue.finish(first, "Too late", SPENT)
+
+    assert result(database) == ("running", 2, None, None)
+    assert queue.total(None).cost_usd == SPENT.cost_usd
+
+
+def test_a_database_from_before_this_table_keeps_its_jobs(database: str, queue: JobQueue) -> None:
+    queue.add(JOB)
+    change(database, "DROP TABLE tries")
+    queue.prepare()
+    queue.finish(take(queue), "The report", SPENT)
+
+    assert result(database)[0] == "done"
+    assert queue.total(None).tries == 1

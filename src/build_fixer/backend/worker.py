@@ -15,7 +15,7 @@ import anyio
 import anyio.to_thread
 from mcp.shared.exceptions import MCPError
 
-from build_fixer.agent.config import load_config
+from build_fixer.agent.config import AgentConfig, load_config
 from build_fixer.agent.connection import first_error
 from build_fixer.agent.errors import AgentError, LimitReachedError
 from build_fixer.agent.model import create_model
@@ -23,6 +23,7 @@ from build_fixer.agent.report import printable, write_report
 from build_fixer.agent.run import run_agent
 from build_fixer.backend.errors import DatabaseError
 from build_fixer.backend.jobs import JobQueue, TakenJob
+from build_fixer.backend.meter import Meter, Outcome, outcome_of
 from build_fixer.backend.settings import load_database_settings
 from build_fixer.mcp_server.settings import SettingsError, load_settings
 
@@ -33,17 +34,17 @@ JOB_TIMEOUT_SECONDS = 20 * 60.0
 # A busy AI model or a lost internet connection often works again after a while.
 RETRY_AFTER_SECONDS = 5 * 60
 
-# Gets a job and returns the report as text.
-RunJob = Callable[[TakenJob], Awaitable[str]]
+# Gets a job and a meter that must listen to the model. Returns the report as text and how it ended.
+RunJob = Callable[[TakenJob, Meter], Awaitable[tuple[str, Outcome]]]
 
 logger = logging.getLogger(__name__)
 
 
-async def work(queue: JobQueue, run_job: RunJob) -> None:
+async def work(queue: JobQueue, run_job: RunJob, config: AgentConfig) -> None:
     """Take jobs until somebody stops the program."""
     while True:
         try:
-            found_job = await work_once(queue, run_job)
+            found_job = await work_once(queue, run_job, config)
         except DatabaseError as error:
             # The database may only be restarting.
             logger.error("%s", error)
@@ -53,29 +54,38 @@ async def work(queue: JobQueue, run_job: RunJob) -> None:
 
 
 async def work_once(
-    queue: JobQueue, run_job: RunJob, *, timeout_seconds: float = JOB_TIMEOUT_SECONDS
+    queue: JobQueue,
+    run_job: RunJob,
+    config: AgentConfig,
+    *,
+    timeout_seconds: float = JOB_TIMEOUT_SECONDS,
 ) -> bool:
     """Do one job. False means that no job is waiting."""
     job = await anyio.to_thread.run_sync(queue.take)
     if job is None:
         return False
     logger.info("Job %s: run %s of %s, try %s.", job.id, job.run_id, job.repository, job.tries)
+    meter = Meter(config)
     try:
         with anyio.fail_after(timeout_seconds):
-            report = await run_job(job)
+            report, outcome = await run_job(job, meter)
     except Exception as error:
-        message, retry_after = _explain(first_error(error))
+        cause = first_error(error)
+        message, retry_after = _explain(cause)
+        outcome = Outcome.LIMIT if isinstance(cause, LimitReachedError) else Outcome.ERROR
         logger.error("Job %s failed. %s", job.id, message)
-        await anyio.to_thread.run_sync(queue.fail, job, message, retry_after)
+        await anyio.to_thread.run_sync(queue.fail, job, message, retry_after, meter.spent(outcome))
     except BaseException:
         # Somebody pressed Ctrl+C. Give the job back, so the next start can take it at once.
-        queue.fail(job, "The worker was stopped during this job.", 0)
+        spent = meter.spent(Outcome.STOPPED)
+        queue.fail(job, "The worker was stopped during this job.", 0, spent)
         raise
     else:
+        spent = meter.spent(outcome)
         # Show the report first: then it is not lost if the database is down now.
         print(f"\n{report}\n", flush=True)
-        await anyio.to_thread.run_sync(queue.finish, job, report)
-        logger.info("Job %s is done.", job.id)
+        await anyio.to_thread.run_sync(queue.finish, job, report, spent)
+        logger.info("Job %s is done: %s, $%.4f.", job.id, outcome, spent.cost_usd)
     return True
 
 
@@ -113,22 +123,22 @@ def main() -> None:
     except (AgentError, SettingsError, DatabaseError) as error:
         sys.exit(f"Problem: {error}")
 
-    async def run_job(job: TakenJob) -> str:
+    async def run_job(job: TakenJob, meter: Meter) -> tuple[str, Outcome]:
         report = await run_agent(
             config,
-            model,
+            meter.listen_to(model),
             os.environ,
             job.repository,
             job.run_id,
             may_open_pull_request=True,
         )
-        return write_report(report)
+        return write_report(report), outcome_of(report)
 
     if settings.app_id is None:
         print("The GitHub App is not set up, so the worker only writes reports.")
     print("The worker waits for jobs. Press Ctrl+C to stop.", flush=True)
     try:
-        anyio.run(work, queue, run_job)
+        anyio.run(work, queue, run_job, config)
     except KeyboardInterrupt:
         sys.exit("Stopped.")
 

@@ -47,6 +47,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The agent sees every failed step of a job and the steps after it, and not only the last one with an error.
 - The prompt explains each kind of problem.
 - `compose.yaml`, which starts PostgreSQL on this computer.
+- The worker saves the model calls, tokens, cost, time and result of every try, also when it fails. `python -m build_fixer.backend.costs` shows them.
 - New settings `GITHUB_WEBHOOK_SECRET` and `DATABASE_PASSWORD`.
 - A seventh automatic check, which tests the job queue on a real PostgreSQL.
 

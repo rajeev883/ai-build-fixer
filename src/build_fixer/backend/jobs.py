@@ -2,14 +2,16 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 import psycopg
 from psycopg.rows import class_row
 
 from build_fixer.backend.errors import DatabaseError
+from build_fixer.backend.meter import Spent
 from build_fixer.backend.webhook import Job
 
 # GitHub waits only 10 seconds for our answer, so we give up earlier.
@@ -48,6 +50,23 @@ CREATE_WATCHED = """
 CREATE TABLE IF NOT EXISTS watched (
     repository text PRIMARY KEY,
     since timestamptz NOT NULL DEFAULT now()
+)
+"""
+
+# What each try has used. The price can change later, so the cost is saved and not calculated again.
+CREATE_TRIES = """
+CREATE TABLE IF NOT EXISTS tries (
+    job_id bigint NOT NULL REFERENCES jobs (id),
+    try_number integer NOT NULL,
+    finished_at timestamptz NOT NULL DEFAULT now(),
+    outcome text NOT NULL,
+    model text NOT NULL,
+    model_calls integer NOT NULL,
+    input_tokens bigint NOT NULL,
+    output_tokens bigint NOT NULL,
+    cost_usd numeric NOT NULL,
+    seconds double precision NOT NULL,
+    PRIMARY KEY (job_id, try_number)
 )
 """
 
@@ -100,6 +119,31 @@ UPDATE jobs SET status = 'failed', finished_at = now(), error = %(error)s
 WHERE id = %(id)s AND status = 'running' AND tries = %(tries)s
 """
 
+# Saved also if the job belongs to another worker by now: the money is spent anyway.
+ADD_TRY = """
+INSERT INTO tries (job_id, try_number, outcome, model, model_calls, input_tokens, output_tokens,
+    cost_usd, seconds)
+VALUES (%(job_id)s, %(try_number)s, %(outcome)s, %(model)s, %(model_calls)s, %(input_tokens)s,
+    %(output_tokens)s, %(cost_usd)s, %(seconds)s)
+ON CONFLICT (job_id, try_number) DO NOTHING
+"""
+
+ADD_UP_TRIES = """
+SELECT count(*) AS tries,
+    coalesce(sum(model_calls), 0)::bigint AS model_calls,
+    coalesce(sum(input_tokens + output_tokens), 0)::bigint AS tokens,
+    coalesce(sum(cost_usd), 0) AS cost_usd
+FROM tries
+WHERE %(since)s::timestamptz IS NULL OR finished_at >= %(since)s
+"""
+
+LAST_TRIES = """
+SELECT job_id, try_number, finished_at, outcome, cost_usd, seconds
+FROM tries
+ORDER BY finished_at DESC, job_id DESC
+LIMIT %s
+"""
+
 
 @dataclass(frozen=True)
 class TakenJob:
@@ -109,6 +153,26 @@ class TakenJob:
     repository: str
     run_id: int
     tries: int
+
+
+@dataclass(frozen=True)
+class Total:
+    """What several tries have used together."""
+
+    tries: int
+    model_calls: int
+    tokens: int
+    cost_usd: Decimal
+
+
+@dataclass(frozen=True)
+class SavedTry:
+    job_id: int
+    try_number: int
+    finished_at: datetime
+    outcome: str
+    cost_usd: Decimal
+    seconds: float
 
 
 class JobQueue:
@@ -121,6 +185,7 @@ class JobQueue:
         with self._connect() as connection:
             connection.execute(CREATE_JOBS)
             connection.execute(CREATE_WATCHED)
+            connection.execute(CREATE_TRIES)
 
     def add(self, job: Job) -> bool:
         """Save the job. False means that this build already has one."""
@@ -149,16 +214,40 @@ class JobQueue:
             with connection.cursor(row_factory=class_row(TakenJob)) as cursor:
                 return cursor.execute(TAKE_JOB, values).fetchone()
 
-    def finish(self, job: TakenJob, report: str) -> None:
+    def finish(self, job: TakenJob, report: str, spent: Spent) -> None:
         with self._connect() as connection:
+            self._add_try(connection, job, spent)
             connection.execute(FINISH_JOB, {"id": job.id, "tries": job.tries, "report": report})
 
-    def fail(self, job: TakenJob, error: str, retry_after_seconds: int | None) -> None:
+    def fail(
+        self, job: TakenJob, error: str, retry_after_seconds: int | None, spent: Spent
+    ) -> None:
         """Save the error. The job waits for another try, except after the last one."""
         values = {"id": job.id, "tries": job.tries, "error": error, "seconds": retry_after_seconds}
         may_retry = retry_after_seconds is not None and job.tries < MAX_TRIES
         with self._connect() as connection:
+            self._add_try(connection, job, spent)
             connection.execute(RETRY_JOB if may_retry else FAIL_JOB, values)
+
+    def total(self, since: datetime | None) -> Total:
+        """What all tries since this moment have used. None means since the first one."""
+        with self._connect() as connection:
+            with connection.cursor(row_factory=class_row(Total)) as cursor:
+                total = cursor.execute(ADD_UP_TRIES, {"since": since}).fetchone()
+                assert total is not None  # noqa: S101 - a sum always has one row
+                return total
+
+    def last_tries(self, limit: int) -> list[SavedTry]:
+        """The newest tries first."""
+        with self._connect() as connection:
+            with connection.cursor(row_factory=class_row(SavedTry)) as cursor:
+                return cursor.execute(LAST_TRIES, (limit,)).fetchall()
+
+    @staticmethod
+    def _add_try(
+        connection: psycopg.Connection[tuple[Any, ...]], job: TakenJob, spent: Spent
+    ) -> None:
+        connection.execute(ADD_TRY, {"job_id": job.id, "try_number": job.tries, **asdict(spent)})
 
     @contextmanager
     def _connect(self) -> Iterator[psycopg.Connection[tuple[Any, ...]]]:

@@ -51,7 +51,7 @@ These rules are the design. Each one will be linked to its code and tests as it 
 - [x] 3. Docker sandbox and fix writing
 - [x] 4. Pull requests, webhook, queue and approval
 - [ ] 5. Evaluation on 30 builds broken on purpose
-- [ ] 6. Monitoring, cost tracking and a security check
+- [ ] 6. Monitoring, cost tracking and a security check (started)
 - [ ] 7. Terraform, Kubernetes and a short AWS demo
 - [ ] 8. Final README, architecture diagram, demo video
 
@@ -307,6 +307,20 @@ To read the report of job 1:
 ```
 docker compose exec database psql -U build_fixer -At -c "SELECT report FROM jobs WHERE id = 1"
 ```
+
+### Costs
+
+The worker saves for each try what it has used: model calls, tokens, cost, time and how it ended. It also does this for a try that failed, because its money is spent too. To see the costs, start the database and run:
+
+```
+python -m uv run --env-file .env python -m build_fixer.backend.costs
+```
+
+The cost is the normal price from `config/agent.toml`. The free plan of Groq charges nothing. Three things are missing in this table:
+
+- Jobs from before 2026-12-30, when this table was added.
+- Runs without the worker: `python -m build_fixer.agent` prints its own cost, and the [evaluation](evaluation/README.md) saves its costs in its results.
+- A try that ended because the PC turned off, and the tokens of a question that the model did not answer correctly or in time.
 
 ## GitHub App and messages
 
