@@ -1,6 +1,7 @@
 """Checks on the project itself. Each part gets its own tests when it is built."""
 
 import importlib
+import re
 from pathlib import Path
 
 import pytest
@@ -23,3 +24,13 @@ def test_env_example_contains_no_values() -> None:
 
     assert settings, "no settings found in .env.example"
     assert filled_in == []
+
+
+def test_every_workflow_uses_the_same_trivy() -> None:
+    folder = PROJECT_ROOT / ".github/workflows"
+    versions = [
+        re.findall(r"aquasec/trivy:\S+", (folder / name).read_text(encoding="utf-8"))
+        for name in ("security.yml", "image.yml")
+    ]
+
+    assert versions[0] and versions[0] == versions[1]

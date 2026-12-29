@@ -42,6 +42,7 @@ Gaps 1 to 4 wait on purpose: the evaluation measures one version of the agent, a
 | --- | --- | --- |
 | Our Python packages | None | The check turns red if a newer version closes it |
 | Our Dockerfile | One small hint: no health check. The sandbox does not need one | The check turns red for a serious mistake |
+| Our image of the backend | None that a newer version closes. The first scan found five in `pip`, so `pip` is not in the image any more | The check turns red, and the image is not published |
 | Images of others: Python, PostgreSQL, Prometheus, Grafana | Many. For example, PostgreSQL has one critical hole, in a small start program | Only a report. We cannot repair them, but we can take a newer version |
 
 The images of others are the weakest point of this list. Two things make it smaller: PostgreSQL, Prometheus and Grafana can be reached only from this computer, and the sandbox has no internet while foreign code runs. The check already helped once: we took Grafana 13.4.1 instead of 13.4.0, because its main program had six serious holes less.

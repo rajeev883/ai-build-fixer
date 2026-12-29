@@ -37,6 +37,7 @@ An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safe
 | `src/build_fixer/backend/` | Webhook, queue and approval | 4 |
 | `tests/` | Automatic tests | 0 onwards |
 | `config/` | Model, price and limits of the agent, and limits of the sandbox | 2, 3 |
+| `Dockerfile` | Builds the [image of the backend](#docker-image) | 7 |
 | `compose.yaml` | Starts the database and the monitoring on this computer | 4, 6 |
 | `scripts/` | Small programs to run by hand | 1 onwards |
 | `evaluation/` | [30 builds broken on purpose](evaluation/README.md) and their right answers, later also the results | 5 |
@@ -52,7 +53,7 @@ An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safe
 - [x] 4. Pull requests, webhook, queue and approval
 - [ ] 5. Evaluation on 30 builds broken on purpose
 - [ ] 6. Monitoring, cost tracking and a security check (started)
-- [ ] 7. Terraform, Kubernetes and a short AWS demo
+- [ ] 7. Terraform, Kubernetes and a short AWS demo (started)
 - [ ] 8. Final README, architecture diagram, demo video
 
 ## MCP server
@@ -259,7 +260,7 @@ When the backend starts, it also asks GitHub for failed builds that it missed, f
 | No endless loop | Ignores branches that start with `build-fixer/`, which will hold the agent's own fixes | `webhook.py` |
 | No evaluation builds | Ignores branches that start with `case/`. They are broken on purpose, see [the evaluation](evaluation/README.md) | `webhook.py` |
 | No duplicates | The database refuses a second job for the same attempt of a build | `jobs.py` |
-| Local only | The server and the database can be reached only from this computer | `__main__.py`, `compose.yaml` |
+| Local only | The server and the database can be reached only from this computer. Only the [Docker image](#docker-image) opens the server to its network | `settings.py`, `compose.yaml` |
 
 The files are in `src/build_fixer/backend/`, and their tests are in `tests/backend/`.
 
@@ -274,6 +275,19 @@ python -m uv run --env-file .env python -m build_fixer.backend
 ```
 
 Press Ctrl+C to stop the backend. `docker compose stop` stops the database and keeps the jobs.
+
+### Docker image
+
+The backend also exists as a Docker image, for Kubernetes. You do not need it to run the project on a PC. The worker has no image: it needs Docker for the [sandbox](#sandbox), and a container that controls Docker can take over the whole computer.
+
+| Guard | What it does |
+| --- | --- |
+| No secrets inside | `.dockerignore` lets only our code and its package list in. The settings come at the start |
+| Normal user | The program does not run as root, and it needs no right to write to the disk |
+| Exact versions | Python has a fixed fingerprint, and the packages come from `uv.lock` |
+| Scan first | GitHub publishes only the image that was tested and scanned. A serious hole that a newer version closes stops it |
+
+GitHub Actions builds it in `.github/workflows/image.yml` and publishes it as `ghcr.io/rajeev883/ai-build-fixer` after each change to the main branch.
 
 ## Worker
 
@@ -414,7 +428,7 @@ python -m uv run --env-file .env python scripts/model_check.py
 
 ## Automatic checks
 
-GitHub runs ten checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/`. The last two also run every Monday, because a new hole can be found in code that nobody has changed.
+GitHub runs eleven checks on every pull request and on every change to the main branch. They are defined in `.github/workflows/`. The last three also run every Monday, because a new hole can be found in code that nobody has changed.
 
 | Check | Tool | What it looks for |
 | --- | --- | --- |
@@ -428,6 +442,9 @@ GitHub runs ten checks on every pull request and on every change to the main bra
 | Secret scan | Gitleaks | Keys and passwords in any commit, old ones included |
 | Known holes | Trivy | Published security holes in our packages, and mistakes in our Dockerfile |
 | Images of others | Trivy | The same in the images that we use. It only writes a report and never turns red because of a hole |
+| Build, test and scan | Docker, pytest, Trivy | An [image of the backend](#docker-image) that does not start, has too many rights or has a published hole |
+
+On the main branch, a twelfth job then publishes the image.
 
 You do not need to run them on your own computer. If you want to, install [uv](https://docs.astral.sh/uv/) once with `python -m pip install uv`, then run these in the project folder:
 

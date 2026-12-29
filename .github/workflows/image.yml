@@ -1,0 +1,94 @@
+name: Image
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Every Monday at 9:30 in India: build it again, because a new hole can be found in old code.
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/rajeev883/ai-build-fixer
+  # The same version as in security.yml, which explains why it has a fingerprint.
+  TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+
+jobs:
+  # This job runs the code of a pull request, so it has no right to publish.
+  build:
+    name: Build, test and scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # Not a secret: this database exists only during the check.
+      DATABASE_PASSWORD: only-for-this-check
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.9"
+          require-checksums: true
+          python-version: "3.13"
+          enable-cache: true
+      - name: Build the image
+        run: >
+          docker build --tag "$IMAGE:test"
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+      - name: Start the database
+        run: docker compose up -d --wait --wait-timeout 120 database
+      - name: Send messages to the image
+        run: BACKEND_IMAGE="$IMAGE:test" uv run --locked pytest -m image
+      - name: Look for known holes and secrets
+        # Red only if there is a serious hole and a newer version without it, or a secret.
+        # Trivy gets the image as a file, so it never needs control over Docker.
+        run: |
+          mkdir scan
+          docker save --output scan/image.tar "$IMAGE:test"
+          docker run --rm --volume "$PWD/scan:/scan" "$TRIVY" image --input /scan/image.tar \
+            --cache-dir /tmp/cache --scanners vuln,secret --severity HIGH,CRITICAL \
+            --ignore-unfixed --exit-code 1 --no-progress
+      - name: Keep the scanned image for the next job
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: scan/image.tar
+          retention-days: 1
+
+  # Runs only for main, and only if everything above was green. It never builds:
+  # so exactly the image that was tested and scanned is published.
+  publish:
+    name: Publish
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+      - name: Publish on GitHub
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          docker load --input image.tar
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for tag in main "$GITHUB_SHA"; do
+            docker tag "$IMAGE:test" "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
+          docker logout ghcr.io
+          docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:main" \
+            | tee -a "$GITHUB_STEP_SUMMARY"

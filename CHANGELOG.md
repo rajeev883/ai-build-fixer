@@ -55,6 +55,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Two more automatic checks with Trivy, for known holes in our packages and in the images we use. They also run every Monday.
 - New settings `GITHUB_WEBHOOK_SECRET` and `DATABASE_PASSWORD`.
 - A seventh automatic check, which tests the job queue on a real PostgreSQL.
+- Docker image of the backend. GitHub Actions builds it, sends it test messages, scans it with Trivy and publishes it after each change to the main branch. New setting `BACKEND_HOST`, which only the image uses.
 
 ### Fixed
 

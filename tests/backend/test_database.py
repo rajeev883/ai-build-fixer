@@ -3,8 +3,6 @@
 Every test makes a new database and deletes it at the end, so real jobs are never touched.
 """
 
-import os
-import uuid
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -13,31 +11,23 @@ from typing import LiteralString
 
 import psycopg
 import pytest
-from psycopg import sql
-from psycopg.conninfo import make_conninfo
+from real_database import PASSWORD, empty_database
 
 from build_fixer.backend.errors import DatabaseError
 from build_fixer.backend.jobs import JobQueue, TakenJob
 from build_fixer.backend.meter import Outcome, Spent
-from build_fixer.backend.settings import DEFAULT_DATABASE_URL
 from build_fixer.backend.webhook import Job
 
 pytestmark = pytest.mark.database
 
-URL = os.environ.get("DATABASE_URL") or DEFAULT_DATABASE_URL
-PASSWORD = os.environ.get("DATABASE_PASSWORD", "")
 JOB = Job(repository="octo/shop", run_id=52233996492, run_attempt=1)
 SPENT = Spent(Outcome.CAUSE_ONLY, "a-model", 3, 1000, 100, Decimal("0.000401"), 12.5)
 
 
 @pytest.fixture
 def database() -> Iterator[str]:
-    """The address of an empty database."""
-    name = f"test_{uuid.uuid4().hex}"
-    with psycopg.connect(URL, password=PASSWORD, autocommit=True) as connection:
-        connection.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
-        yield make_conninfo(URL, dbname=name)
-        connection.execute(sql.SQL("DROP DATABASE {}").format(sql.Identifier(name)))
+    with empty_database() as address:
+        yield address
 
 
 @pytest.fixture

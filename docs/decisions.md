@@ -605,3 +605,27 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 **Good to know:** so a person must read the report from time to time.
 
 **Other option:** a list of accepted holes. It is more exact, but for four images it would be long and old after a week.
+
+### 54. Only the backend gets an image
+
+**Date:** 2026-12-30
+
+**Choice:** the backend becomes a Docker image. The worker keeps running directly on the computer.
+
+**Why:** the worker starts the sandbox, so it needs control over Docker. A container with that control can start another container that sees the whole disk. Then the wall around the worker would only look like one.
+
+**Good to know:** the image also holds the packages of the agent, which the backend does not use. A second list of packages would make it smaller, but it would be one more thing to keep right.
+
+**Other option:** a sandbox that works inside Kubernetes, for example one Kubernetes job for each test run with gVisor as the wall. That is the better way for many builds at once, but it means writing the sandbox again.
+
+### 55. One job builds, another one publishes
+
+**Date:** 2026-12-30
+
+**Choice:** the first job builds, tests and scans the image and hands it over as a file. The second job runs only on the main branch and publishes exactly this file.
+
+**Why:** the first job runs the code of a pull request. So it must not have the right to publish. Building a second time could also give another image than the one we scanned.
+
+**Good to know:** the names `main` and the commit ID can be moved to a newer image, for example by the weekly build. Only the fingerprint always means the same image.
+
+**Other option:** build and publish in one job. It is shorter, and many projects do it.

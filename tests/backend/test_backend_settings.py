@@ -1,6 +1,6 @@
 import pytest
 
-from build_fixer.backend.settings import DEFAULT_DATABASE_URL, load_backend_settings
+from build_fixer.backend.settings import DEFAULT_DATABASE_URL, load_backend_settings, load_host
 from build_fixer.mcp_server.settings import SettingsError
 
 ENVIRONMENT = {
@@ -39,3 +39,8 @@ def test_printing_the_settings_does_not_show_the_secrets() -> None:
 
     assert "s" * 32 not in shown
     assert "test-password" not in shown
+
+
+@pytest.mark.parametrize("environment", [{}, {"BACKEND_HOST": ""}])
+def test_only_this_computer_reaches_the_backend_by_default(environment: dict[str, str]) -> None:
+    assert load_host(environment) == "127.0.0.1"

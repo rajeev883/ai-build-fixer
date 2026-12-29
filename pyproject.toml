@@ -69,12 +69,14 @@ testpaths = ["tests"]
 pythonpath = ["tests/mcp_server", "tests/backend", "tests/agent", "tests/evaluation"]
 # These tests need more than Python, so they run only when somebody asks:
 # pytest -m live needs a key for the AI model, pytest -m docker needs Docker,
-# pytest -m database needs PostgreSQL, and pytest -m monitoring needs the monitoring too.
-addopts = ["-m", "not live and not docker and not database and not monitoring"]
+# pytest -m database needs PostgreSQL, pytest -m monitoring needs the monitoring too, and
+# pytest -m image needs PostgreSQL and the image of the backend.
+addopts = ["-m", "not live and not docker and not database and not monitoring and not image"]
 markers = [
     "live: asks the real AI model",
     "docker: starts real Docker containers",
     "database: uses a real PostgreSQL",
+    "image: starts the real image of the backend",
     "monitoring: uses a real Prometheus, Grafana and PostgreSQL",
 ]
 strict = true
