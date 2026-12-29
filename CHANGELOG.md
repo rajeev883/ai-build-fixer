@@ -59,6 +59,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Files for Kubernetes: the backend and a database run in a small cluster on this computer, made by kind. An automatic check tries them in a real cluster.
 - `scripts/kubernetes_secret.py`, which gives Kubernetes only the settings that the backend needs.
 - Terraform files for one small AWS server that deletes itself after 4 hours. They are checked with a fake AWS and were not used on the real one yet.
+- Architecture diagram in the README, a setup guide in `docs/setup.md`, and the MIT license.
+
+### Changed
+
+- The README is much shorter. The long guides for each part are now in `docs/`.
 
 ### Fixed
 
