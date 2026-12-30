@@ -5,7 +5,11 @@
 
 An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safely, and opens a pull request for a person to approve.
 
-**Example:** in a small shop app, the tax was calculated before the discount, and [the build failed](https://github.com/rajeev883/build-fixer-sample-app/pull/3). The agent found the cause in the log, tested a fix of one line in a closed container, and opened [this pull request](https://github.com/rajeev883/build-fixer-sample-app/pull/4).
+**Example:** in a small shop app, the tax was calculated before the discount, and [the build failed](https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52417304893). The agent found the cause in the log, tested a fix of one line in a closed container, and opened [this pull request](https://github.com/rajeev883/build-fixer-sample-app/pull/4).
+
+[![Demo video: an AI agent fixes a failed build](docs/images/demo-video.png)](https://www.youtube.com/watch?v=EonyAUcP8JY)
+
+**[Watch the demo on YouTube](https://www.youtube.com/watch?v=EonyAUcP8JY)** (3 minutes, without sound). It shows this example step by step. It is made from the saved results and is not a live recording.
 
 > **Status:** the agent works from the failed build to the pull request. The evaluation, the monitoring and the deployment are not finished, see [Stages](#stages).
 
@@ -45,6 +49,18 @@ flowchart TB
 5. The tests run in a Docker sandbox, first without the fix and then with it.
 6. If the tests prove the fix, the agent opens a pull request with the cause, the fix and the test results.
 7. A person reviews and merges. If the agent is not sure, it only reports what it found.
+
+## Built with
+
+| Part | Tools |
+| --- | --- |
+| Agent | Python, LangGraph, `openai/gpt-oss-120b` on Groq |
+| Tools for the agent | Own MCP server with the official Python SDK |
+| Backend | FastAPI, PostgreSQL, GitHub App, webhooks |
+| Safe testing | Docker, pytest, Ruff, mypy |
+| Checks and security | GitHub Actions, Gitleaks, Trivy |
+| Monitoring | OpenTelemetry, Prometheus, Grafana |
+| Deployment | Kubernetes (kind), Terraform. Not tried on the real AWS yet |
 
 ## Results
 
@@ -120,6 +136,8 @@ To run the agent on a real build, follow [the setup guide](docs/setup.md). It ru
 | [Docker image, Kubernetes and AWS](docs/deployment.md) | The backend in a small cluster, and one server for a short demo |
 | [Automatic checks](docs/checks.md) | What GitHub checks on every pull request |
 | [Security check](docs/security.md) | Each safety rule with its code, its tests and its gaps |
+| [Questions and answers](docs/questions.md) | Short answers about every part, with the file to open |
+| [Demo video](docs/demo.md) | How to record a new one from a live run |
 | [Decisions](docs/decisions.md) | What we chose, why, and what else was possible |
 | [Changelog](CHANGELOG.md) | What changed |
 
