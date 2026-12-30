@@ -49,7 +49,7 @@ After one or two minutes, both show `1/1` and `Running`. The backend may start a
 
 If `kind create cluster` stops without a result, run the delete command at the end of this chapter and try again.
 
-This worked on a Windows PC with 8 GB of memory on 2026-12-30: both programs started, and Kubernetes replaced a deleted backend by itself. The worker has not done a whole job with this database yet.
+This worked on a Windows PC with 8 GB of memory on 2026-12-30: both programs started, and Kubernetes replaced a deleted backend by itself. The six tests of the check "Kubernetes" passed there too, among them the stranger in the network and the new database pod. To run them on a new cluster: `python -m uv run --env-file .env pytest -m kubernetes`. They add two made-up jobs to the database of the cluster. The worker has not done a whole job with this database yet.
 
 To use it with the worker, let smee send to `http://127.0.0.1:8001/webhook`, and open a way to the database in a terminal of its own:
 
