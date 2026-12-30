@@ -3,6 +3,7 @@
 import base64
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 import httpx
 import httpx2
@@ -85,6 +86,7 @@ class Setup:
             token="test-value",  # noqa: S106 - not a real token
             audit_path=self.audit_path,
             version="v1",
+            pause_seconds=0,
         )
 
 
@@ -171,6 +173,56 @@ async def test_a_problem_outside_the_agent_is_never_a_result(setup: Setup) -> No
     setup.github = lambda request: httpx2.Response(500)
     with pytest.raises(EvaluationError, match="GitHub has a problem"):
         await setup.run(groq_with(say(EXPLANATION)))
+
+
+def refused(code: str) -> httpx.Response:
+    error = {"code": code, "message": "private details"}
+    return httpx.Response(400, json={"error": error})
+
+
+async def test_an_unreadable_answer_gets_one_more_try_and_is_counted(setup: Setup) -> None:
+    setup.runs = [failed(), passed()]
+    seen = look_up(("read_file", {"path": TO_FIX.file}))
+    groq = FakeGroq(refused("output_parse_failed"), seen, say("ready"), say(EXPLANATION), say(FIX))
+
+    result = await setup.run(groq)
+
+    assert result.is_proven
+    assert result.stopped_tries == 1
+
+
+async def test_two_unreadable_answers_are_a_result(setup: Setup) -> None:
+    groq = FakeGroq(refused("output_parse_failed"), refused("output_parse_failed"))
+
+    result = await setup.run(groq)
+
+    assert not result.is_sure
+    assert result.stopped_tries == 2
+    assert len(groq.questions) == 2
+
+
+async def test_the_cause_is_kept_when_only_the_fix_is_unreadable(setup: Setup) -> None:
+    setup.runs = [failed(), failed()]
+    seen = look_up(("read_file", {"path": TO_FIX.file}))
+    one_try: list[dict[str, Any] | httpx.Response] = [
+        seen,
+        say("ready"),
+        say(EXPLANATION),
+        refused("output_parse_failed"),
+    ]
+
+    result = await setup.run(FakeGroq(*one_try, *one_try))
+
+    assert result.is_sure
+    assert not result.has_fix
+    assert result.stopped_tries == 2
+
+
+async def test_another_refusal_stops_the_round_and_names_the_reason(setup: Setup) -> None:
+    with pytest.raises(EvaluationError, match="Groq's reason: blocked_api_access") as caught:
+        await setup.run(FakeGroq(refused("blocked_api_access")))
+
+    assert "private details" not in str(caught.value)
 
 
 class Rounds:
