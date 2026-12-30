@@ -6,19 +6,21 @@ Stage 5. This folder holds 30 builds that are broken on purpose, with the right 
 
 **These are not the final numbers.** We use these 20 builds to improve the agent. The final numbers come at the end, with the 10 hidden builds too.
 
-| | Round 1, 2026-12-29 |
-| --- | --- |
-| Builds | 20 |
-| Right cause | 17 of 20 |
-| Working fix | 7 of 12 |
-| Unproven fix | 5 of 12 |
-| Missed fix | 0 of 12 |
-| Correct refusal | 8 of 8 |
-| Wrong fix | 0 of 8 |
-| Average time | 74 seconds, without build 06 |
-| Average cost | $0.0040 at the normal price |
+| | Round 1, 2026-12-29 | Round 2, 2026-12-30 |
+| --- | --- | --- |
+| Builds | 20 | 20 |
+| Right cause | 17 of 20 | 19 of 20 |
+| Working fix | 7 of 12 | 11 of 12 |
+| Unproven fix | 5 of 12 | 0 of 12 |
+| Missed fix | 0 of 12 | 1 of 12 |
+| Correct refusal | 8 of 8 | 8 of 8 |
+| Wrong fix | 0 of 8 | 0 of 8 |
+| Average time | 74 seconds, without build 06 | 60 seconds |
+| Average cost | $0.0040 at the normal price | $0.0043 at the normal price |
 
-The PC went to sleep during build 06, so its time (1651 seconds) says nothing. Its fix is fine, and it counts everywhere else. With it, the average is 152 seconds.
+Round 2 is better, but we changed the agent after looking at these same 20 builds. So only the hidden builds can show how good it is on builds that it was not improved on.
+
+In round 1, the PC went to sleep during build 06, so its time (1651 seconds) says nothing. Its fix is fine, and it counts everywhere else. With it, the average is 152 seconds.
 
 **What went wrong in round 1, and what we changed:**
 
@@ -28,6 +30,21 @@ The PC went to sleep during build 06, so its time (1651 seconds) says nothing. I
 | 11, 13 | The fix was not accepted as proven, because the error line names a folder that is different in the sandbox | Folders in front of a file name do not count any more |
 | 17, 25 | The agent saw only the last step with an error, and the real cause was in another step | It now sees the first failed step and all steps after it |
 | 29 | The cause was right, but the agent called it a failed test and not a flaky test | The prompt now explains each kind of problem |
+
+**What went wrong in round 2:**
+
+| Build | Problem |
+| --- | --- |
+| 11 | The cause was right. The model wrote two fixes, but both times it did not copy the old lines exactly, so our check refused them |
+| 25 | The agent named the right file and described the right cause, but it called it a configuration problem and not a Dockerfile problem. We still count it as wrong |
+
+**Stops in round 2.** The program stopped three times and saved nothing for the build in progress. Then the build ran again:
+
+- Build 14: Groq refused a request (HTTP 400). The program did not show the reason at that time. If the model wrote an unreadable answer, this was a mistake of the agent that the table does not count.
+- Build 26: Groq's daily limit was reached.
+- Build 26 again: GitHub did not answer in time.
+
+**The agent is frozen now.** We change nothing in it before the final round, so the final numbers belong to the same agent as round 2.
 
 ## The builds
 
