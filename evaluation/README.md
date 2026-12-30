@@ -35,11 +35,12 @@ In round 1, the PC went to sleep during build 06, so its time (1651 seconds) say
 
 | Build | Problem |
 | --- | --- |
-| 11 | The cause was right. The model wrote two fixes, but both times it did not copy the old lines exactly, so our check refused them |
+| 11 | The cause was right. The agent refused the first fix of the model. The second one named old text that is not in the file, so it could not be applied |
 | 25 | The agent named the right file and described the right cause, but it called it a configuration problem and not a Dockerfile problem. We still count it as wrong |
 
-**Stops in round 2.** The program stopped three times and saved nothing for the build in progress. Then the build ran again:
+**Stops in round 2.** The program stopped four times and saved nothing for the build in progress. Then the build ran again:
 
+- Build 01: GitHub did not answer in time.
 - Build 14: Groq refused a request (HTTP 400). The program did not show the reason at that time. If the model wrote an unreadable answer, this was a mistake of the agent that the table does not count.
 - Build 26: Groq's daily limit was reached.
 - Build 26 again: GitHub did not answer in time.
