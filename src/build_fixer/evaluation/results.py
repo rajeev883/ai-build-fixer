@@ -38,6 +38,9 @@ class BuildResult(BaseModel):
     log_lines: list[str] = []
     # Why the agent could not prove its answer
     problems: list[str] = []
+    # How often the agent stopped on this build because Groq could not read the model's answer.
+    # The time, calls and cost above are only those of the last try.
+    stopped_tries: int = 0
 
     # The change that the agent suggests. Empty if it suggests none.
     diff: str = ""

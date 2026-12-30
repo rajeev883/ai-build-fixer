@@ -78,6 +78,8 @@ Groq's free plan allows 100 requests and 200,000 tokens a day, so one round can 
 
 **Problems outside the agent do not count.** If Groq, GitHub or Docker does not work, the program stops and saves nothing for this build.
 
+**An unreadable answer of the model does count.** Sometimes the model writes something that Groq cannot read (`output_parse_failed`), and the agent stops. It then gets one more try, like in the backend. The table names these builds. If the second try stops too, that is the result.
+
 ## What we count
 
 | Result | Meaning |

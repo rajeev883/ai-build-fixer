@@ -65,6 +65,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The evaluation names the reason when Groq refuses a request. If the model wrote an unreadable answer, the build gets one more try, and the table says so.
 - The README is much shorter. The long guides for each part are now in `docs/`.
 
 ### Fixed

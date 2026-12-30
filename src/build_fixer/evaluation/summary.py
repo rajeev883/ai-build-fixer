@@ -52,6 +52,13 @@ def write_summary(builds: Sequence[BrokenBuild], results: Sequence[BuildResult])
     if costs:
         average = sum(costs, Decimal(0)) / len(costs)
         lines.append(f"Average cost:     ${average:.4f} at the normal price")
+    stopped = [f"{build.id:02d}" for build, result in done if result.stopped_tries]
+    if stopped:
+        lines += [
+            "",
+            "The agent stopped at least once on these builds, because the model wrote an "
+            f"unreadable answer: {', '.join(stopped)}",
+        ]
     if to_check:
         lines += [
             "",

@@ -3,6 +3,7 @@
 from samples import NOT_PROVEN, PROVEN, TO_FIX, TO_REPORT, result
 
 from build_fixer.evaluation.scoring import Score, score_result
+from build_fixer.evaluation.summary import write_summary
 
 
 def test_1_no_change_is_right_if_the_agent_should_only_report() -> None:
@@ -25,3 +26,9 @@ def test_4_a_change_that_no_test_has_proven() -> None:
 
 def test_5_a_change_that_the_tests_have_proven() -> None:
     assert score_result(TO_FIX, result(1, **PROVEN)) == Score.WORKING_FIX
+
+
+def test_the_table_names_the_builds_where_the_agent_stopped() -> None:
+    results = [result(1, stopped_tries=1), result(8)]
+
+    assert "unreadable answer: 01" in write_summary([TO_FIX, TO_REPORT], results)

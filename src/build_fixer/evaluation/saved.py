@@ -4,11 +4,14 @@ The agent must not notice a difference. But we must notice when something outsid
 because then a bad result says nothing about the agent.
 """
 
+import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+import groq
 import httpx2
+from langchain_core.callbacks import AsyncCallbackHandler
 
 from build_fixer.evaluation.builds import BrokenBuild
 from build_fixer.mcp_server.audit import AuditLog, Outcome
@@ -110,3 +113,19 @@ class WatchedAuditLog(AuditLog):
         )
         if outcome in ("timeout", "crash"):
             self._problems.append(f"The tool {tool} did not finish ({outcome}).")
+
+
+class RefusalWatcher(AsyncCallbackHandler):
+    """Remembers why Groq refused a request. The agent itself says only "HTTP 400"."""
+
+    def __init__(self) -> None:
+        self.code = ""
+
+    async def on_llm_error(self, error: BaseException, **kwargs: Any) -> None:
+        self.code = ""
+        if isinstance(error, groq.APIStatusError) and isinstance(error.body, dict):
+            details = error.body.get("error")
+            code = details.get("code") if isinstance(details, dict) else None
+            # Only a short name. Groq's own text can repeat parts of the request.
+            if isinstance(code, str) and re.fullmatch(r"[a-z0-9_]{1,60}", code):
+                self.code = code

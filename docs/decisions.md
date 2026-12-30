@@ -689,3 +689,15 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 **Good to know:** smee.io is made for development. A real service would receive the messages itself, with a domain and HTTPS.
 
 **Other option:** an open port 443 with a certificate. It is the right way for a real service, and too much for one afternoon.
+
+### 61. An unreadable answer of the model counts
+
+**Date:** 2026-12-30
+
+**Choice:** if Groq cannot read what the model wrote (`output_parse_failed`), the evaluation gives the build one more try, and the result says how often the agent stopped. After two stops, that is the result.
+
+**Why:** the mistake comes from the model, so it belongs to the agent. Trying again until it works, without saying so, would make the numbers look better. The worker of the backend also gives a build two tries.
+
+**Good to know:** all other refusals of Groq still stop the round and save nothing. The program now shows Groq's short reason for them. Round 2 stopped once at build 14 before this change, so the reason for that stop was not shown.
+
+**Other option:** the agent itself goes on after such an answer. This is probably better, but it changes the agent, so it has to wait until round 2 is finished.
