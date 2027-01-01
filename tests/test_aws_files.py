@@ -23,5 +23,15 @@ def test_the_server_gets_the_programs_that_we_test() -> None:
     assert [one for one in fingerprints if one not in SETUP] == []
 
 
+def test_the_server_replaces_the_settings_of_the_pc() -> None:
+    """In a file with settings the first line of a name counts, so the old one must go."""
+    demo = (AWS / "demo.sh").read_text(encoding="utf-8")
+    removed = re.search(r"/\^\(([A-Z_|]+)\)=/d", demo)
+    added = re.findall(r'echo "([A-Z_]+)=', demo)
+
+    assert removed is not None
+    assert added and set(added) <= set(removed[1].split("|"))
+
+
 def test_the_end_is_planned_before_anything_can_fail() -> None:
     assert SETUP.index("enable --now the-end.timer") < SETUP.index("dnf install")

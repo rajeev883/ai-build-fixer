@@ -59,7 +59,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Docker image of the backend. GitHub Actions builds it, sends it test messages, scans it with Trivy and publishes it after each change to the main branch. New setting `BACKEND_HOST`, which only the image uses.
 - Files for Kubernetes: the backend and a database run in a small cluster on this computer, made by kind. An automatic check tries them in a real cluster. On 2026-12-30, they also ran on a Windows PC.
 - `scripts/kubernetes_secret.py`, which gives Kubernetes only the settings that the backend needs.
-- Terraform files for one small AWS server that deletes itself after 4 hours. They are checked with a fake AWS and were not used on the real one yet.
+- Terraform files for one small AWS server that deletes itself after 4 hours. They are checked with a fake AWS and were not used on the real one yet. A rehearsal of `demo.sh` found one mistake, which is repaired: the worker would have looked for its key under the path of the PC.
 - Architecture diagram in the README, a setup guide in `docs/setup.md`, and the MIT license.
 - `docs/questions.md`: 38 questions about the project with short answers.
 - Demo video, linked in the README, and `docs/demo.md`, the plan for recording a new one from a live run.

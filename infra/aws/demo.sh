@@ -10,12 +10,15 @@ test -e /opt/build-fixer-is-ready || { echo "The setup is not finished. Wait a m
 # /run is in memory only, so the secrets are never written to the disk.
 umask 077
 secrets=/run/build-fixer
+AWS_REGION="$(cat /opt/build-fixer-region)"
+export AWS_REGION
 mkdir -p "$secrets"
 for name in env key; do
   aws ssm get-parameter --name "/build-fixer/$name" --with-decryption \
     --query Parameter.Value --output text > "$secrets/$name"
 done
-# The last line of a name counts, so these replace the values from the PC.
+# The first line of a name counts, so the values from the PC must go.
+sed -i -E '/^(GITHUB_APP_PRIVATE_KEY_PATH|DATABASE_URL|METRICS_URL|AUDIT_LOG_PATH)=/d' "$secrets/env"
 {
   echo
   echo "GITHUB_APP_PRIVATE_KEY_PATH=$secrets/key"

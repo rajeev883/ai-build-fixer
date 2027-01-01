@@ -34,7 +34,17 @@
 | `outputs.tf` | Shows the command to enter the server |
 | `tests/` | Checks the plan with a fake AWS |
 
-You need Terraform, the AWS program `aws` with its Session Manager plugin, and an account in which `aws sts get-caller-identity` works. Stop the backend, the worker and smee on the PC first. Run everything in Git Bash in the project folder.
+You need three programs. Install them once, then open VS Code again:
+
+```
+winget install Amazon.AWSCLI
+winget install Amazon.SessionManagerPlugin
+winget install Hashicorp.Terraform
+```
+
+Sign in with `aws login`. It opens the browser, and no key is saved for longer than the session. `aws sts get-caller-identity` then shows your account number. `aws logout` signs out.
+
+Stop the backend, the worker and smee on the PC first, or both computers would take the same job. Run everything in Git Bash in the project folder. Creating and starting the server uses no requests to the AI model. Only a broken build does, about 3 to 5.
 
 1. Save the two secrets in the Parameter Store. It is free in this size:
 
