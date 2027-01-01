@@ -42,6 +42,8 @@ DOCKER_SECONDS = 60
 # The program "timeout" ends with this code when the time is over.
 TIMEOUT_EXIT_CODE = 124
 KILLED_EXIT_CODE = 137
+# Docker can report "out of memory" a moment later than the end of the container.
+MEMORY_REPORT_SECONDS = 3
 
 # --no-build and --no-install-project: building a package would run its code, and this
 # container has internet.
@@ -127,6 +129,29 @@ class Sandbox:
         duration = time.monotonic() - start
 
         # Ask Docker how it ended: its own errors and those of the tests can have the same code.
+        end = await self._how_it_ended(container)
+        if end is None:
+            raise SandboxError(f"Docker could not run the sandbox. {_last_words(output)}")
+        exit_code, out_of_memory = end
+        if exit_code == KILLED_EXIT_CODE and duration < seconds:
+            # Somebody killed it, and not our time limit. Give Docker time to say why.
+            give_up_at = time.monotonic() + MEMORY_REPORT_SECONDS
+            while not out_of_memory and time.monotonic() < give_up_at:
+                await anyio.sleep(0.2)
+                _, out_of_memory = await self._how_it_ended(container) or end
+        return SandboxRun(
+            step=step,
+            outcome=_outcome(
+                exit_code, out_of_memory=out_of_memory, time_is_over=duration >= seconds
+            ),
+            exit_code=exit_code,
+            duration_seconds=round(duration, 1),
+            output=output,
+            is_cut=is_cut,
+        )
+
+    async def _how_it_ended(self, container: str) -> tuple[int, bool] | None:
+        """The exit code, and if it used too much memory. None if the container never ran."""
         code, state, _ = await self._docker(
             "inspect",
             "--format",
@@ -135,18 +160,8 @@ class Sandbox:
         )
         parts = state.decode(errors="replace").split()
         if code != 0 or len(parts) != 3 or parts[0] != "exited":
-            raise SandboxError(f"Docker could not run the sandbox. {_last_words(output)}")
-        exit_code = int(parts[1])
-        return SandboxRun(
-            step=step,
-            outcome=_outcome(
-                exit_code, out_of_memory=parts[2] == "true", time_is_over=duration >= seconds
-            ),
-            exit_code=exit_code,
-            duration_seconds=round(duration, 1),
-            output=output,
-            is_cut=is_cut,
-        )
+            return None
+        return int(parts[1]), parts[2] == "true"
 
     def container_arguments(
         self, step: Step, *, volume: str, container: str, check: Check | None = None
