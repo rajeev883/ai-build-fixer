@@ -66,6 +66,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Stage 6 is done: in the live test on a Windows PC, the agent opened a tested pull request at the second try, and the Grafana page showed both tries with their costs. The first try had the right fix, but could not test it on a slow connection.
 - Stage 5 is done: the final round with all 30 builds, 10 of them hidden until then. 27 right causes, 16 of 18 working fixes, 11 of 12 correct refusals and one wrong fix. See `evaluation/README.md`.
 - Round 2 of the evaluation, with the improved agent and the same 20 builds: 19 of 20 right causes and 11 of 12 working fixes. These are not the final numbers.
 - The evaluation names the reason when Groq refuses a request. If the model wrote an unreadable answer, the build gets one more try, and the table says so.
