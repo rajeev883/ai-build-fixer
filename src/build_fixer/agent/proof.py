@@ -61,6 +61,11 @@ def _comparable(line: str) -> str:
 def why_not_testable(result: dict[str, Any], log_lines: Sequence[str]) -> str | None:
     """Look at the run without the fix. It must fail like the build did, or it proves nothing."""
     if result["step"] != "tests":
+        if result["outcome"] == "timeout":
+            return (
+                "Downloading the packages took too long in the sandbox. "
+                "The internet connection may be slow."
+            )
         return "The packages could not be installed in the sandbox."
     if result["outcome"] == "passed":
         return "The tests pass in the sandbox even without the fix."
