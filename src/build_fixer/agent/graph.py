@@ -379,6 +379,11 @@ class _Steps:
             )
         except ToolFailedError as error:
             return _no_fix(str(error))
+        if file["secrets_removed"]:
+            # The agent does not see the secret, so its fix would delete it from the file.
+            return _no_fix(
+                f"{path} holds something that looks like a secret. A person must fix it."
+            )
         if file["is_cut"] or len(file["text"]) > self._fix_limits.max_file_characters:
             return _no_fix(f"{path} is too long for the agent.")
         return {"file_text": file["text"]}

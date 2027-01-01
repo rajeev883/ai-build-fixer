@@ -56,12 +56,20 @@ def test_5_upper_and_lower_case_do_not_matter(path: str) -> None:
         "src/latest/prices.py",
         "src/contest.py",
         "src/testing_prices.py",
-        "src/tests.py",
+        "src/setup_shop.py",
         ".env.example",
     ],
 )
 def test_6_allows_normal_files(path: str) -> None:
     check_protected_file(path)
+
+
+@pytest.mark.parametrize(
+    "path", ["tests.py", "src/tests.py", "src/test.py", "setup.py", "noxfile.py", ".ruff.toml"]
+)
+def test_8_refuses_more_files_that_decide_what_is_tested(path: str) -> None:
+    with pytest.raises(ProtectedFileError):
+        check_protected_file(path)
 
 
 def test_7_the_message_names_the_file() -> None:

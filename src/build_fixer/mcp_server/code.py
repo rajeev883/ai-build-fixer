@@ -11,6 +11,7 @@ from pathlib import PurePosixPath
 from urllib.parse import quote
 
 from build_fixer.mcp_server.errors import GitHubError, SecretFileError, UnsafePathError
+from build_fixer.mcp_server.redact import remove_secrets_from_code
 
 MAX_FILE_BYTES = 1_000_000
 # A small archive can unpack to something huge, so the unpacked size has its own limit.
@@ -152,7 +153,12 @@ def search_archive(archive: bytes, text: str, *, limit: int) -> SearchResult:
 
 
 def _search_file(result: SearchResult, path: str, content: bytes, wanted: str, limit: int) -> None:
-    for number, line in enumerate(split_lines(content.decode("utf-8", errors="replace")), start=1):
+    text = content.decode("utf-8", errors="replace")
+    if wanted not in text.casefold():
+        return
+    # Before searching, so nobody can guess a secret by asking if a text is there.
+    text = remove_secrets_from_code(text, path)
+    for number, line in enumerate(split_lines(text), start=1):
         if wanted in line.casefold():
             result.total_matches += 1
             if len(result.matches) < limit:

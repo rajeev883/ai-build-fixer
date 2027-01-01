@@ -363,6 +363,20 @@ async def test_a_file_that_is_too_long_is_not_fixed(github: Harness) -> None:
     assert "too long" in report.no_fix_reasons[0]
 
 
+async def test_a_file_with_a_secret_is_not_fixed(
+    github: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = str(GOOD["file"])
+    monkeypatch.setitem(CODE, path, CODE[path] + b'\npassword = "fake-pw-1"\n')
+    groq = FakeGroq(say("ready"), say(GOOD), say(FIX))
+
+    report = await run(github, groq)
+
+    assert report.fix is None
+    assert "looks like a secret" in report.no_fix_reasons[0]
+    assert "fake-pw-1" not in str(groq.questions)
+
+
 async def test_the_cause_is_kept_when_a_limit_stops_the_fix(github: Harness) -> None:
     limits = CONFIG.limits.model_copy(update={"max_model_calls": 2})
     groq = FakeGroq(say("ready"), say(GOOD), say(FIX))

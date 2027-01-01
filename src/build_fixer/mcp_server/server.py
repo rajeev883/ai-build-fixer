@@ -40,6 +40,7 @@ from build_fixer.mcp_server.github import GitHubClient, WorkflowRun
 from build_fixer.mcp_server.github_app import FIX_BRANCH_PREFIX, GitHubApp
 from build_fixer.mcp_server.logs import prepare_log
 from build_fixer.mcp_server.pull_request import write_body
+from build_fixer.mcp_server.redact import REMOVED, remove_secrets, remove_secrets_from_code
 from build_fixer.mcp_server.results import (
     MAX_JOBS_WITH_LOG,
     Change,
@@ -228,7 +229,7 @@ def create_server(
                     run_id=run.id,
                     attempt=run.run_attempt,
                     workflow=run.name,
-                    title=run.display_title,
+                    title=remove_secrets(run.display_title),
                     branch=run.head_branch,
                     commit_sha=run.head_sha,
                     event=run.event,
@@ -298,7 +299,12 @@ def create_server(
         """Read a text file. For a folder, the text lists what is in it."""
         name = allowed.require(repository)
         refuse_secret_file(path)
-        lines = split_lines(await github.read_file(name, path, ref=ref))
+        original = await github.read_file(name, path, ref=ref)
+        # A file of 1 MB takes a moment. In a thread, it does not block the time limit.
+        clean = await anyio.to_thread.run_sync(
+            remove_secrets_from_code, original, path, abandon_on_cancel=True
+        )
+        lines = split_lines(clean)
         wanted = lines[first_line - 1 :][:max_lines]
 
         # Leave out whole lines, so the model never sees half a line of code.
@@ -315,6 +321,7 @@ def create_server(
             first_line=first_line,
             total_lines=len(lines),
             is_cut=first_line - 1 + len(shown) < len(lines),
+            secrets_removed=clean != original,
             text="\n".join(shown),
         )
 
@@ -363,7 +370,12 @@ def create_server(
         for commit in await github.list_commits(name, ref=ref, limit=limit):
             files = []
             for file in commit.files[:MAX_CHANGED_FILES]:
-                diff = None if holds_secrets(file.filename) else file.patch
+                # Before cutting: half a secret would no longer look like one.
+                diff = (
+                    None
+                    if file.patch is None or holds_secrets(file.filename)
+                    else remove_secrets_from_code(file.patch, file.filename)
+                )
                 shown = None if diff is None else diff[:characters_left]
                 characters_left -= len(shown or "")
                 files.append(
@@ -373,13 +385,13 @@ def create_server(
                         added_lines=file.additions,
                         removed_lines=file.deletions,
                         diff=shown,
-                        is_cut=shown is None or shown != file.patch,
+                        is_cut=shown is None or shown != diff,
                     )
                 )
             changes.append(
                 Change(
                     commit_sha=commit.sha,
-                    message=shorten(commit.commit.message, MAX_MESSAGE_CHARACTERS),
+                    message=shorten(remove_secrets(commit.commit.message), MAX_MESSAGE_CHARACTERS),
                     created_at=commit.commit.committer.date,
                     total_files=len(commit.files),
                     files=files,
@@ -462,6 +474,10 @@ def create_server(
             check_protected_file(path)
         except ProtectedFileError as error:
             raise PullRequestRefusedError(str(error)) from error
+
+        if REMOVED in changed_file.text:
+            # The agent has seen the file without its secrets. Writing that back would damage it.
+            raise PullRequestRefusedError("A secret was removed from this text, so it is damaged.")
 
         run = await github.get_run(name, run_id)
         branch = _require_fixable(run, name)

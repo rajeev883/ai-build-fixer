@@ -277,6 +277,13 @@ async def test_refuses_a_file_that_would_be_damaged(harness: Harness, github: Fa
     assert github.changes == []
 
 
+async def test_refuses_a_text_without_its_secret(harness: Harness, github: FakeGitHub) -> None:
+    result = await open_fix(harness, sent='password = "[REMOVED]"')
+
+    assert "it is damaged" in text(result)
+    assert github.changes == []
+
+
 async def test_refuses_without_the_app(harness: Harness, github: FakeGitHub) -> None:
     harness.app_private_key = None
 
