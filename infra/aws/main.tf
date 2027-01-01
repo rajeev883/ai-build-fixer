@@ -109,6 +109,7 @@ resource "aws_instance" "demo" {
   user_data_replace_on_change = true
   user_data = templatefile("${path.module}/setup.sh.tftpl", {
     hours    = var.hours
+    region   = var.region
     revision = var.revision
   })
 

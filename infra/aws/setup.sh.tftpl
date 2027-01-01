@@ -39,4 +39,5 @@ git checkout --detach ${revision}
 export HOME=/root PATH="$PATH:/usr/local/bin"
 uv sync --locked --no-dev
 uv run --no-sync python -m build_fixer.sandbox
+echo ${region} > /opt/build-fixer-region
 touch /opt/build-fixer-is-ready
