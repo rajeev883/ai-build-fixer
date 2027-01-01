@@ -11,7 +11,7 @@ An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safe
 
 **[Watch the demo on YouTube](https://www.youtube.com/watch?v=EonyAUcP8JY)** (3 minutes, without sound). It shows this example step by step. It is made from the saved results and is not a live recording.
 
-> **Status:** the agent works from the failed build to the pull request. The evaluation, the monitoring and the deployment are not finished, see [Stages](#stages).
+> **Status:** the agent works from the failed build to the pull request. It was tested on 30 broken builds. The monitoring and the deployment are not finished, see [Stages](#stages).
 
 ## How it works
 
@@ -64,17 +64,26 @@ flowchart TB
 
 ## Results
 
-**These are not the final numbers.** They come from the first round, on 2026-12-29, with 20 of our 30 builds that are broken on purpose. The other 10 stay hidden until the end.
+We broke 30 builds of our sample app on purpose, and we know the right answer for each one. In 12 of them, the right answer is to change nothing. These are the final numbers from 2026-12-31 and 2027-01-01, measured once:
 
-| | Round 1 |
-| --- | --- |
-| Right cause | 17 of 20 |
-| Working fix, proven by the tests | 7 of 12 |
-| Right to change nothing | 8 of 8 |
-| Average cost | $0.0040 for each build, at the normal price |
-| Average time | 74 seconds, without one build during which the PC went to sleep |
+| | All 30 builds | The 10 hidden builds |
+| --- | --- | --- |
+| Right cause | 27 of 30 | 8 of 10 |
+| Working fix, proven by the tests | 16 of 18 | 5 of 6 |
+| Right to change nothing | 11 of 12 | 3 of 4 |
+| Wrong fix | 1 of 12 | 1 of 4 |
+| Average cost, at the normal price | $0.0046 | $0.0050 |
+| Average time | 93 seconds | 120 seconds |
 
-In the other 5 of 12 builds, the agent suggested a fix, but the tests could not prove it, so it would not open a pull request. We changed the agent after this round, and the effect is not measured yet. [The evaluation](evaluation/README.md) explains the builds, the scores and every mistake.
+We improved the agent with the other 20 builds, so the hidden builds are the fairest test. But 10 builds are few: one build more or less changes the result a lot.
+
+**What went wrong:**
+
+- **A wrong fix.** A shop raised its limit for free shipping on purpose, and the old tests failed. The agent changed the limit back. All tests passed, and it was still wrong. This is why a person reviews every pull request.
+- **Two missed fixes.** Once the model did not copy the old code exactly. Once its fix did not solve an import that goes in a circle.
+- **Three wrong kinds of problem.** The agent named the right file, but for example called a mistake in the Dockerfile a wrong import. We count this as a wrong cause.
+
+[The evaluation](evaluation/README.md) explains the builds, the scores, all rounds and every mistake.
 
 ### Live test
 
@@ -106,7 +115,7 @@ This was an easy case: the last commit held the mistake, and the agent sees the 
 
 - It fixes only one Python file for each build, with at most 20 changed lines.
 - The project must use `uv` with a `uv.lock` file.
-- Passing tests do not prove that a fix is right. So a person always decides.
+- Passing tests do not prove that a fix is right, and the evaluation has an example. So a person always decides.
 - All evaluation builds come from one small app that we made ourselves. Real builds are messier.
 
 ## Try it
@@ -163,7 +172,7 @@ To run the agent on a real build, follow [the setup guide](docs/setup.md). It ru
 - [x] 2. Agent that explains a failure, with no fixing yet
 - [x] 3. Docker sandbox and fix writing
 - [x] 4. Pull requests, webhook, queue and approval
-- [ ] 5. Evaluation on 30 builds broken on purpose (round 1 is done)
+- [x] 5. Evaluation on 30 builds broken on purpose
 - [ ] 6. Monitoring, cost tracking and a security check (built, live test on the PC is open)
 - [ ] 7. Terraform, Kubernetes and a short AWS demo (Kubernetes runs on the PC, the AWS demo is not done)
 - [ ] 8. Final README, architecture diagram, demo video (started)

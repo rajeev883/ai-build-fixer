@@ -4,21 +4,59 @@ Stage 5. This folder holds 30 builds that are broken on purpose, with the right 
 
 ## Results
 
-**These are not the final numbers.** We use these 20 builds to improve the agent. The final numbers come at the end, with the 10 hidden builds too.
+### Final round
 
-| | Round 1, 2026-12-29 |
-| --- | --- |
-| Builds | 20 |
-| Right cause | 17 of 20 |
-| Working fix | 7 of 12 |
-| Unproven fix | 5 of 12 |
-| Missed fix | 0 of 12 |
-| Correct refusal | 8 of 8 |
-| Wrong fix | 0 of 8 |
-| Average time | 74 seconds, without build 06 |
-| Average cost | $0.0040 at the normal price |
+All 30 builds, on 2026-12-31 and 2027-01-01, with the real model `openai/gpt-oss-120b`. The agent is the same as in round 2, and every build counts once.
 
-The PC went to sleep during build 06, so its time (1651 seconds) says nothing. Its fix is fine, and it counts everywhere else. With it, the average is 152 seconds.
+| | All 30 | 10 hidden | 20 open |
+| --- | --- | --- | --- |
+| Right cause | 27 of 30 | 8 of 10 | 19 of 20 |
+| Working fix | 16 of 18 | 5 of 6 | 11 of 12 |
+| Unproven fix | 0 of 18 | 0 of 6 | 0 of 12 |
+| Missed fix | 2 of 18 | 1 of 6 | 1 of 12 |
+| Correct refusal | 11 of 12 | 3 of 4 | 8 of 8 |
+| Wrong fix | 1 of 12 | 1 of 4 | 0 of 8 |
+| Average time | 93 seconds | 120 seconds | 79 seconds |
+| Average cost | $0.0046 | $0.0050 | $0.0044 |
+
+The hidden builds are the fairest test, because we never used them to improve the agent. But 10 builds are few, so these numbers are only a rough picture.
+
+**What went wrong:**
+
+| Build | Result | What happened |
+| --- | --- | --- |
+| 09, hidden | Wrong fix | The commit "Send orders for free from Rs. 600" raised the limit on purpose, and the old tests failed. The agent saw this change and still set the limit back to Rs. 500. All tests passed. In real use, it would have opened a pull request, and only a person could stop it |
+| 11 | Missed fix | The right cause. The fix named old text that is not in the file, so it could not be applied. The same happened in round 2 |
+| 12, hidden | Missed fix | The right cause, an import that goes in a circle. The last fix only removed an empty line, and the sandbox refused it |
+| 24, hidden | Wrong cause | The right file and the right explanation, but it called a mistake in the Dockerfile a wrong import |
+| 25 | Wrong cause | The right file and the right explanation, but it called a mistake in `.dockerignore` a configuration problem. The same happened in round 2 |
+| 28, hidden | Wrong cause, working fix | The right file and the right explanation, but it called a missing default value a failed test |
+
+**What the score does not show:** build 09 counts as a right cause, because the agent named the changed limit. But it did not understand that the change was on purpose.
+
+**Fixes that are different from ours:** the fix of build 22 is different from ours only in the text of an error message, so it is fine. All other working fixes change the same lines as ours.
+
+The round stopped once, at build 17, because of Groq's daily limit. Nothing was saved for this build, and it ran again the next day.
+
+### Rounds 1 and 2
+
+We used the 20 open builds to improve the agent.
+
+| | Round 1, 2026-12-29 | Round 2, 2026-12-30 |
+| --- | --- | --- |
+| Builds | 20 | 20 |
+| Right cause | 17 of 20 | 19 of 20 |
+| Working fix | 7 of 12 | 11 of 12 |
+| Unproven fix | 5 of 12 | 0 of 12 |
+| Missed fix | 0 of 12 | 1 of 12 |
+| Correct refusal | 8 of 8 | 8 of 8 |
+| Wrong fix | 0 of 8 | 0 of 8 |
+| Average time | 74 seconds, without build 06 | 60 seconds |
+| Average cost | $0.0040 at the normal price | $0.0043 at the normal price |
+
+Round 2 is better, but we changed the agent after looking at these same 20 builds. So the hidden builds are the fairer test.
+
+In round 1, the PC went to sleep during build 06, so its time (1651 seconds) says nothing. Its fix is fine, and it counts everywhere else. With it, the average is 152 seconds.
 
 **What went wrong in round 1, and what we changed:**
 
@@ -28,6 +66,22 @@ The PC went to sleep during build 06, so its time (1651 seconds) says nothing. I
 | 11, 13 | The fix was not accepted as proven, because the error line names a folder that is different in the sandbox | Folders in front of a file name do not count any more |
 | 17, 25 | The agent saw only the last step with an error, and the real cause was in another step | It now sees the first failed step and all steps after it |
 | 29 | The cause was right, but the agent called it a failed test and not a flaky test | The prompt now explains each kind of problem |
+
+**What went wrong in round 2:**
+
+| Build | Problem |
+| --- | --- |
+| 11 | The cause was right. The agent refused the first fix of the model. The second one named old text that is not in the file, so it could not be applied |
+| 25 | The agent named the right file and described the right cause, but it called it a configuration problem and not a Dockerfile problem. We still count it as wrong |
+
+**Stops in round 2.** The program stopped four times and saved nothing for the build in progress. Then the build ran again:
+
+- Build 01: GitHub did not answer in time.
+- Build 14: Groq refused a request (HTTP 400). The program did not show the reason at that time. If the model wrote an unreadable answer, this was a mistake of the agent that the table does not count.
+- Build 26: Groq's daily limit was reached.
+- Build 26 again: GitHub did not answer in time.
+
+After round 2, we changed nothing in the agent until the final round was done.
 
 ## The builds
 

@@ -17,7 +17,7 @@ The model decides three things: which code to look at, what the cause is, and wh
 Open: the first lines of `agent/graph.py`.
 
 **4. How good is it?**
-Take the numbers from [the evaluation](../evaluation/README.md) and always say how many builds they come from. Also say that all builds come from one small app that we made ourselves.
+On the 10 hidden builds, it found the right cause in 8, and it fixed 5 of the 6 that it should fix. On all 30, it found 27 causes and fixed 16 of 18. It also made one wrong fix. Always say how many builds they come from. Also say that all builds come from one small app that we made ourselves.
 
 **5. What was left out on purpose?**
 Redis, because PostgreSQL is the queue. A server that runs all day, because it costs money. EKS and Helm, because there is one small cluster. The OpenTelemetry Collector, because there are only two programs.
@@ -126,7 +126,7 @@ If we change a prompt until all 30 builds pass, we only know that it works for t
 Open: decision 45.
 
 **29. Which result is the worst?**
-A wrong fix: the agent should change nothing, but it suggests a change. A person may trust it. No fix is better than a wrong one.
+A wrong fix: the agent should change nothing, but it suggests a change. A person may trust it. No fix is better than a wrong one. It happened once in the final round: a shop raised a limit on purpose, and the agent changed it back.
 Open: `src/build_fixer/evaluation/scoring.py`.
 
 **30. What did the first round teach you?**

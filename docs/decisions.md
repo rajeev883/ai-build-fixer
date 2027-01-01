@@ -701,3 +701,37 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 **Good to know:** all other refusals of Groq still stop the round and save nothing. The program now shows Groq's short reason for them. Round 2 stopped once at build 14 before this change, so the reason for that stop was not shown.
 
 **Other option:** the agent itself goes on after such an answer. This is probably better, but it changes the agent, so it has to wait until round 2 is finished.
+
+### 62. We freeze the agent after round 2
+
+**Date:** 2026-12-30
+
+**Choice:** the agent stays as it is for the final round, although builds 11 and 25 went wrong in round 2.
+
+**Why:** build 11 is a copying mistake of the model, and in round 1 it did write a fix that could be applied. Build 25 has the right file and the right cause, and only the kind is wrong. More changes for two single builds would fit the agent to these builds, and we could not see their effect without another round.
+
+**Good to know:** the program calculates the version of the agent from the order of its files. Windows and Linux sort `Dockerfile` differently, so the same agent has the version `e6782a01f692` on Windows and `9cec0b82a959` on Linux.
+
+**Other option:** show the model which old line it copied wrongly. This is a good next improvement after the final round.
+
+### 63. The final numbers stay as they are
+
+**Date:** 2027-01-01
+
+**Choice:** we publish the first and only final round, with the wrong fix of build 09. If we improve the agent later, these numbers stay, and they say which agent they belong to (`e6782a01f692` on Windows).
+
+**Why:** the hidden builds are not hidden any more, because we have read their results. A second run on them would look better than the agent is.
+
+**Good to know:** a repair in the sandbox came after the final round, see decision 64.
+
+**Other option:** new hidden builds after the next big change. This is the right way, and it costs about two days of Groq's free plan.
+
+### 64. Ask Docker again why a container was killed
+
+**Date:** 2027-01-01
+
+**Choice:** if a container was killed before its time limit, the sandbox asks Docker for up to 3 seconds if the reason was too much memory.
+
+**Why:** Docker reports the end and the reason separately, and the reason can be late. Then the agent reads "failed" and not "out of memory".
+
+**Other option:** accept both answers in the test. Then nobody would notice if the memory limit stopped working.

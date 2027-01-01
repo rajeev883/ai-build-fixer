@@ -65,11 +65,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Stage 5 is done: the final round with all 30 builds, 10 of them hidden until then. 27 right causes, 16 of 18 working fixes, 11 of 12 correct refusals and one wrong fix. See `evaluation/README.md`.
+- Round 2 of the evaluation, with the improved agent and the same 20 builds: 19 of 20 right causes and 11 of 12 working fixes. These are not the final numbers.
 - The evaluation names the reason when Groq refuses a request. If the model wrote an unreadable answer, the build gets one more try, and the table says so.
 - The README is much shorter. The long guides for each part are now in `docs/`.
 
 ### Fixed
 
+- The sandbox sometimes called a run "failed" and not "out of memory", because Docker can report the reason a moment later.
 - A good fix for an import error was not accepted as proven, because the error line names another folder in the sandbox.
 - The report left out some special spaces that a model can write, so it showed "100,000paise".
 - The MCP server stopped at the start on Windows when a client started it from Git Bash inside VS Code.
