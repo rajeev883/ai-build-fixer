@@ -140,8 +140,8 @@ Prometheus collects live numbers, such as "is the worker running?". Grafana show
 Open: `backend/metrics.py`, decision 50.
 
 **32. Which security problems do you know in your own project?**
-Six are written down in [the security check](security.md#gaps-we-found). The most important one: secrets are removed from logs, but not from code. Tests show the first four, and they are expected to fail until the gaps are closed.
-Open: `tests/test_known_gaps.py`.
+We found six and wrote them down in [the security check](security.md#gaps-we-found). The most important one was that secrets were removed from logs, but not from code. We closed four after the evaluation, because a change in the middle would have made its numbers useless. Two small ones are open: no cost limit for a whole day, and no rule for the main branch of this repository.
+Open: `docs/security.md`, `mcp_server/redact.py`.
 
 **33. Why are images and actions named by a fingerprint?**
 A version name can be moved to other code. A fingerprint cannot. In March 2026, this happened to Trivy, a tool that we use.

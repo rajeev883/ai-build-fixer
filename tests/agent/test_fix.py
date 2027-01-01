@@ -40,6 +40,9 @@ def test_changes_only_the_chosen_text() -> None:
         ("return 10", "return (10", "not correct Python"),
         ("return 10", "return 10  # noqa", "switch a check off"),
         ("return 10", "return 10  # type: ignore[no-any-return]", "switch a check off"),
+        ("return 10", "return 10  # flake8: noqa", "switch a check off"),
+        ("return 10", "return 10  # fmt: off", "switch a check off"),
+        ("return 10", "return 10  # pylint: disable=all", "switch a check off"),
         ("return 10", "import pytest; pytest.skip()", "switch a check off"),
         ("return 10", "\n".join(["return 10", *"abcd"]).replace("\n", "\n        "), "has 4 lines"),
         # Deleting code is a change too.

@@ -109,7 +109,7 @@ This was an easy case: the last commit held the mistake, and the agent sees the 
 - It never edits workflow files or security settings.
 - It stops at a set number of attempts and a set cost for each build.
 
-[The security check](docs/security.md) links each rule to its code and its tests, and lists the gaps that are still open. Until they are closed, use the agent only on the sample app.
+[The security check](docs/security.md) links each rule to its code and its tests, and lists the gaps that we found. It was tried only on the sample app, so do not use the agent on a repository that holds real secrets.
 
 ## Limits
 

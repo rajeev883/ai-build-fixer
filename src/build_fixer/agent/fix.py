@@ -14,7 +14,8 @@ from build_fixer.agent.config import FixLimits
 
 # Words that switch a check off instead of solving the problem
 _SWITCHES_OFF = re.compile(
-    r"#\s*(?:noqa|type:\s*ignore|mypy:|ruff:|pragma:)|\bpytest\b|\bunittest\b|PYTEST_CURRENT_TEST",
+    r"#\s*(?:(?:flake8:\s*)?noqa|type:\s*ignore|fmt:|isort:|mypy:|nosec|pragma:|pylint:|pyright:"
+    r"|ruff:|yapf:)|\bpytest\b|\bunittest\b|PYTEST_CURRENT_TEST",
     re.IGNORECASE,
 )
 

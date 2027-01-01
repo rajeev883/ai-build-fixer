@@ -51,6 +51,9 @@ class FileText(BaseModel):
     first_line: int = Field(description="Line number of the first line in text.")
     total_lines: int
     is_cut: bool = Field(description="True if the file has more lines after the text.")
+    secrets_removed: bool = Field(
+        description="True if something in this file looks like a secret. It is [REMOVED]."
+    )
     text: str
 
 

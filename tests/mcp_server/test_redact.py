@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from build_fixer.mcp_server.redact import remove_secrets
+from build_fixer.mcp_server.redact import remove_secrets, remove_secrets_from_code
 
 REAL_LOG = Path(__file__).parent / "data" / "tests_job.log"
 
@@ -153,3 +153,64 @@ def test_keeps_a_real_log() -> None:
     assert len(after) == len(before)
     changed = [old for old, new in zip(before, after, strict=True) if old != new]
     assert [line for line in changed if "***" not in line] == []
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        pytest.param("gs" + "k_" + "a1B2" * 13, id="groq"),
+        pytest.param("s" + "k-proj-" + "a1_B-" * 10, id="openai"),
+        pytest.param("xo" + "xb-1234567890-abcdef", id="slack"),
+        pytest.param("AI" + "za" + "a1B" * 11 + "xy", id="google"),
+        pytest.param("gl" + "pat-" + "a1B2" * 5, id="gitlab"),
+        pytest.param("ey" + "JhbGciOiJI." + "ey" + "JzdWIiOiIx.c2lnbmF0dXJl", id="jwt"),
+    ],
+)
+def test_7_removes_keys_of_other_services_without_a_name(key: str) -> None:
+    assert remove_secrets(f"Using {key} now") == "Using [REMOVED] now"
+    assert remove_secrets_from_code(f"use('{key}')", "a.py") == "use('[REMOVED]')"
+
+
+@pytest.mark.parametrize("text", ["disk-usage-of-a-very-long-name-2", "risk-sk-learn-is-a-name"])
+def test_7_keeps_names_that_only_look_like_keys(text: str) -> None:
+    assert remove_secrets(text) == text
+
+
+@pytest.mark.parametrize(
+    ("path", "text", "expected"),
+    [
+        ("a.py", "password = 'fake-pw-1'", 'password = "[REMOVED]"'),
+        ("a.py", 'api_key: str = "fake-pw-1"', 'api_key: str = "[REMOVED]"'),
+        ("a.py", '{"secret": "fake-pw-1"}', '{"secret": "[REMOVED]"}'),
+        ("a.py", 'login(token=b"fake-pw-1")', 'login(token=b"[REMOVED]")'),
+        ("a.py", '"postgres://shop:fake-pw-1@db"', '"postgres://shop:[REMOVED]@db"'),
+        ("app.yaml", "password: fake-pw-1", "password: [REMOVED]"),
+        ("app.ini", "DB_PASSWORD=fake-pw-1", "DB_PASSWORD=[REMOVED]"),
+    ],
+)
+def test_8_removes_secrets_from_code(path: str, text: str, expected: str) -> None:
+    assert remove_secrets_from_code(text, path) == expected
+
+
+@pytest.mark.parametrize(
+    ("path", "text"),
+    [
+        ("a.py", "token = load_token()"),
+        ("a.py", "def login(password: str, token: str | None = None) -> bool:"),
+        ("a.py", 'api_key = os.environ["API_KEY"]'),
+        ("a.py", 'headers = {"Authorization": f"Bearer {token}"}'),
+        ("a.py", 'url = f"postgres://{user}:{password}@{host}"'),
+        ("a.py", "if password == other:"),
+        ("checks.yml", "token: ${{ secrets.GITHUB_TOKEN }}"),
+        ("checks.yml", "id-token: write"),
+    ],
+)
+def test_8_keeps_code_that_holds_no_secret(path: str, text: str) -> None:
+    assert remove_secrets_from_code(text, path) == text
+
+
+def test_8_the_line_numbers_stay_right() -> None:
+    key = "-----BEGIN PRIVATE" + " KEY-----\nabc\ndef\n-----END PRIVATE KEY-----"
+    text = f"one\n{key}\nlast\n"
+
+    assert remove_secrets_from_code(text, "a.py") == "one\n[REMOVED]\n\n\n\nlast\n"

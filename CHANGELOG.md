@@ -51,7 +51,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Monitoring: the backend and the worker send live numbers to Prometheus with OpenTelemetry, and one Grafana page shows them with the costs from the database. It starts separately, with `docker compose up -d --wait grafana`.
 - Four warnings on that page, for example when jobs wait but the worker is off.
 - New settings `MONITORING_PASSWORD` and `METRICS_URL`, and an eighth automatic check, which tests the page and the warnings.
-- Security check: `docs/security.md` links every safety rule to its code and tests, and names six open gaps. Tests show four of them.
+- Security check: `docs/security.md` links every safety rule to its code and tests, and names six gaps.
+- Four of these gaps are closed: secrets are also removed from code, changes and commit messages, keys of more services are found, and a fix may not touch more kinds of files or switch off checks with more kinds of comments. This came after the final evaluation round.
 - Two more automatic checks with Trivy, for known holes in our packages and in the images we use. They also run every Monday.
 - New settings `GITHUB_WEBHOOK_SECRET` and `DATABASE_PASSWORD`.
 - A seventh automatic check, which tests the job queue on a real PostgreSQL.

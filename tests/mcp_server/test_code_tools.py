@@ -46,6 +46,7 @@ async def test_reads_a_part_of_a_file(harness: Harness) -> None:
         "first_line": 2,
         "total_lines": 4,
         "is_cut": True,
+        "secrets_removed": False,
         "text": "two\n  three",
     }
     [request] = harness.requests
@@ -230,3 +231,69 @@ async def test_limits_diffs_and_hides_secret_files(
         (None, True),
     ]
     assert "hidden" not in text(result)
+
+
+# In two parts, so that no scanner takes it for a real secret
+FAKE_PASSWORD = "fake-" + "pw-1"
+
+
+async def test_removes_secrets_from_a_file(harness: Harness) -> None:
+    content = f'user = "shop"\npassword = "{FAKE_PASSWORD}"\n'.encode()
+    harness.answer = lambda request: file_answer(content)
+
+    result = await harness.call("read_file", {"repository": REPOSITORY, "path": "a.py"})
+
+    assert result.structured_content is not None
+    assert result.structured_content["text"] == 'user = "shop"\npassword = "[REMOVED]"'
+    assert result.structured_content["secrets_removed"] is True
+
+
+@pytest.mark.parametrize(("search", "matches"), [("password", 1), (FAKE_PASSWORD, 0)])
+async def test_the_search_does_not_tell_a_secret(
+    harness: Harness, search: str, matches: int
+) -> None:
+    archive = make_archive({"src/a.py": f'password = "{FAKE_PASSWORD}"\n'.encode()})
+    harness.answer = lambda request: (
+        httpx2.Response(200, content=archive)
+        if request.url == ARCHIVE_ADDRESS
+        else httpx2.Response(302, headers={"Location": ARCHIVE_ADDRESS})
+    )
+
+    result = await harness.call("search_code", {"repository": REPOSITORY, "text": search})
+
+    assert result.structured_content is not None
+    assert result.structured_content["total_matches"] == matches
+    assert FAKE_PASSWORD not in text(result)
+
+
+async def test_removes_secrets_from_changes_and_messages(harness: Harness) -> None:
+    details = {
+        "sha": SHA,
+        "commit": {
+            "message": f"Use password={FAKE_PASSWORD}",
+            "committer": {"date": "2026-12-28T05:45:03Z"},
+        },
+        "files": [
+            {
+                "filename": "a.py",
+                "status": "modified",
+                "additions": 1,
+                "deletions": 0,
+                "patch": f'+password = "{FAKE_PASSWORD}"',
+            }
+        ],
+    }
+    harness.answer = lambda request: (
+        httpx2.Response(200, json=details)
+        if request.url.path.endswith(SHA)
+        else httpx2.Response(200, json=[{"sha": SHA}])
+    )
+
+    result = await harness.call("get_recent_changes", {"repository": REPOSITORY})
+
+    assert result.structured_content is not None
+    [change] = result.structured_content["changes"]
+    assert change["message"] == "Use password=[REMOVED]"
+    assert change["files"][0]["diff"] == '+password = "[REMOVED]"'
+    assert change["files"][0]["is_cut"] is False
+    assert FAKE_PASSWORD not in text(result)

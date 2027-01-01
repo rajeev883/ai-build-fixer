@@ -735,3 +735,15 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 **Why:** Docker reports the end and the reason separately, and the reason can be late. Then the agent reads "failed" and not "out of memory".
 
 **Other option:** accept both answers in the test. Then nobody would notice if the memory limit stopped working.
+
+### 65. Four security gaps closed after the evaluation
+
+**Date:** 2027-01-01
+
+**Choice:** secrets are now also removed from code, changes and commit messages, and more files and comments are forbidden for a fix. The agent does not fix a file in which a secret was removed.
+
+**Why:** the security check found these gaps in stage 6, but the agent was not allowed to change during the evaluation. The agent sees such a file without its secret, so its fix would delete the secret from the file.
+
+**Good to know:** the published numbers belong to the agent before this change. We compared both without the AI model: for the 30 builds, the model would see exactly the same text, and no fix of the three rounds would be refused. In code, only values in quotes are removed, because `token = load_token()` is not a secret. In settings files, values without quotes are removed too.
+
+**Other option:** the same strict rule for code as for logs. It finds a little more, but it would also hide normal code that the agent needs.
