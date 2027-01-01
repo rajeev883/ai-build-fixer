@@ -1,8 +1,10 @@
 # Demo video
 
-[The first video](https://www.youtube.com/watch?v=EonyAUcP8JY) is made from the saved results of one run. This is the plan for the next one, a screen recording of about 3 minutes: a build fails, and the agent opens a pull request.
+[The demo video](https://www.youtube.com/watch?v=KDb7gyJpxh4) is a screen recording of a real run on 2 January 2027: a build fails, and the agent opens a pull request. This page was the plan for it, and it helps to record a new one. The finished video has captions instead of a voice.
 
-> **When:** after the last evaluation round. The demo uses about 5 of the 100 free Groq requests of a day, and the worker must be off during a round.
+[The first video](https://www.youtube.com/watch?v=EonyAUcP8JY) is older. It was made from the saved results of another run.
+
+> **When:** on a day without an evaluation round. The demo uses about 5 of the 100 free Groq requests of a day, and the worker must be off during a round.
 
 ## Prepare
 

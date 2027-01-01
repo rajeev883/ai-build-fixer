@@ -5,13 +5,13 @@
 
 An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safely, and opens a pull request for a person to approve.
 
-**Example:** in a small shop app, the tax was calculated before the discount, and [the build failed](https://github.com/rajeev883/build-fixer-sample-app/actions/runs/52417304893). The agent found the cause in the log, tested a fix of one line in a closed container, and opened [this pull request](https://github.com/rajeev883/build-fixer-sample-app/pull/4).
+**Example:** in a small shop app, the tax was calculated before the discount, and [the build failed](https://github.com/rajeev883/build-fixer-sample-app/actions/runs/53179684163). The agent found the cause in the log, tested a fix of one line in a closed container, and opened [this pull request](https://github.com/rajeev883/build-fixer-sample-app/pull/8).
 
-[![Demo video: an AI agent fixes a failed build](docs/images/demo-video.png)](https://www.youtube.com/watch?v=EonyAUcP8JY)
+[![Demo video: an AI agent fixes a failed build](docs/images/demo-video.png)](https://www.youtube.com/watch?v=KDb7gyJpxh4)
 
-**[Watch the demo on YouTube](https://www.youtube.com/watch?v=EonyAUcP8JY)** (3 minutes, without sound). It shows this example step by step. It is made from the saved results and is not a live recording.
+**[Watch the demo on YouTube](https://www.youtube.com/watch?v=KDb7gyJpxh4)** (under 3 minutes, with captions and music). It is a screen recording of this example on a Windows PC. Waiting time is cut out: the agent's job took 10 and a half minutes, mostly for downloads on a slow connection.
 
-> **Status:** the agent works from the failed build to the pull request. It was tested on 30 broken builds. The monitoring and the deployment are not finished, see [Stages](#stages).
+> **Status:** the agent works from the failed build to the pull request. It was tested on 30 broken builds. Only the short demo on AWS is not done, see [Stages](#stages).
 
 ## How it works
 
@@ -157,7 +157,7 @@ To run the agent on a real build, follow [the setup guide](docs/setup.md). It ru
 | [Automatic checks](docs/checks.md) | What GitHub checks on every pull request |
 | [Security check](docs/security.md) | Each safety rule with its code, its tests and its gaps |
 | [Questions and answers](docs/questions.md) | Short answers about every part, with the file to open |
-| [Demo video](docs/demo.md) | How to record a new one from a live run |
+| [Demo video](docs/demo.md) | How the video was planned, and how to record a new one |
 | [Decisions](docs/decisions.md) | What we chose, why, and what else was possible |
 | [Changelog](CHANGELOG.md) | What changed |
 
@@ -186,7 +186,7 @@ To run the agent on a real build, follow [the setup guide](docs/setup.md). It ru
 - [x] 5. Evaluation on 30 builds broken on purpose
 - [x] 6. Monitoring, cost tracking and a security check
 - [ ] 7. Terraform, Kubernetes and a short AWS demo (Kubernetes runs on the PC, the AWS demo is not done)
-- [ ] 8. Final README, architecture diagram, demo video (started)
+- [x] 8. Final README, architecture diagram, demo video
 
 ## License
 
