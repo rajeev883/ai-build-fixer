@@ -49,7 +49,7 @@ After one or two minutes, both show `1/1` and `Running`. The backend may start a
 
 If `kind create cluster` stops without a result, run the delete command at the end of this chapter and try again.
 
-This worked on a Windows PC with 8 GB of memory on 2026-12-30: both programs started, and Kubernetes replaced a deleted backend by itself. The six tests of the check "Kubernetes" passed there too, among them the stranger in the network and the new database pod. To run them on a new cluster: `python -m uv run --env-file .env pytest -m kubernetes`. They add two made-up jobs to the database of the cluster. The worker has not done a whole job with this database yet.
+This worked on a Windows PC with 8 GB of memory on 2026-12-30: both programs started, and Kubernetes replaced a deleted backend by itself. The six tests of the check "Kubernetes" passed there too, among them the stranger in the network and the new database pod. To run them on a new cluster: `python -m uv run --env-file .env pytest -m kubernetes`. They add two made-up jobs to the database of the cluster. The worker has not done a whole job with this database on the PC, but it did on the [AWS server](#aws-demo).
 
 To use it with the worker, let smee send to `http://127.0.0.1:8001/webhook`, and open a way to the database in a terminal of its own:
 
@@ -67,8 +67,6 @@ kind delete cluster --name build-fixer
 
 ## AWS demo
 
-> **Not tried on the real AWS yet.** Until now, the files were only checked with a fake AWS.
-
 `infra/aws/` describes one small server for a short demo, with Terraform. It runs the same Kubernetes files as this computer, and the worker next to it. [The steps are here](../infra/README.md#aws-demo).
 
 | Guard | What it does |
@@ -78,3 +76,7 @@ kind delete cluster --name build-fixer
 | Small only | Terraform refuses every server that is not on a short list of small ones |
 | No secrets in Terraform | Terraform writes everything it knows into a file. So our secrets go another way, through the Parameter Store of AWS |
 | Closed for containers | A container on the server, such as the sandbox, cannot get the server's rights on AWS |
+
+**Result on 2027-01-02:** Terraform created the server in Mumbai, and `demo.sh` started the cluster, the backend, the database and the worker without a repair. Then we broke the free shipping rule of the sample app on purpose, and [the build failed](https://github.com/rajeev883/build-fixer-sample-app/actions/runs/53205313683). The agent found the cause and opened [this pull request](https://github.com/rajeev883/build-fixer-sample-app/pull/10) about one minute after the failed build. In the sandbox, 2 tests failed and 59 passed without the fix, and all 61 passed with it. The job used 4 calls to the AI model, $0.0045 at the normal price. Afterwards, Terraform deleted the server, its network and its rights, and AWS showed the server as `terminated`.
+
+This was one run with one easy mistake. We did not try what happens after 4 hours, when the server should delete itself.

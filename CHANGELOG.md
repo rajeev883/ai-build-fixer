@@ -59,13 +59,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Docker image of the backend. GitHub Actions builds it, sends it test messages, scans it with Trivy and publishes it after each change to the main branch. New setting `BACKEND_HOST`, which only the image uses.
 - Files for Kubernetes: the backend and a database run in a small cluster on this computer, made by kind. An automatic check tries them in a real cluster. On 2026-12-30, they also ran on a Windows PC.
 - `scripts/kubernetes_secret.py`, which gives Kubernetes only the settings that the backend needs.
-- Terraform files for one small AWS server that deletes itself after 4 hours. They are checked with a fake AWS and were not used on the real one yet. A rehearsal of `demo.sh` found one mistake, which is repaired: the worker would have looked for its key under the path of the PC.
+- Terraform files for one small AWS server that deletes itself after 4 hours. They are checked with a fake AWS. A rehearsal of `demo.sh` found one mistake, which is repaired: the worker would have looked for its key under the path of the PC.
 - Architecture diagram in the README, a setup guide in `docs/setup.md`, and the MIT license.
 - `docs/questions.md`: 38 questions about the project with short answers.
 - Demo video, linked in the README: a screen recording of a real run on 2 January 2027. `docs/demo.md` is the plan for recording a new one.
 
 ### Changed
 
+- Stage 7 is done: on 2 January 2027, the agent ran on a real AWS server and opened a tested pull request about one minute after the failed build. Then the server was deleted.
 - Stage 8 is done: README, architecture diagram and demo video.
 - Stage 6 is done: in the live test on a Windows PC, the agent opened a tested pull request at the second try, and the Grafana page showed both tries with their costs. The first try had the right fix, but could not test it on a slow connection.
 - Stage 5 is done: the final round with all 30 builds, 10 of them hidden until then. 27 right causes, 16 of 18 working fixes, 11 of 12 correct refusals and one wrong fix. See `evaluation/README.md`.

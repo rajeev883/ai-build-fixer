@@ -162,7 +162,7 @@ It starts the sandbox, so it needs control over Docker. A container with that co
 Open: decision 54.
 
 **37. What does Terraform do, and how do you avoid a bill?**
-Terraform describes the server in files, so one command creates everything and one deletes it. The server also switches itself off after 4 hours, and AWS then deletes it. Say clearly if it has only been tested with a fake AWS.
+Terraform describes the server in files, so one command creates everything and one deletes it. The server also switches itself off after 4 hours, and AWS then deletes it. We used it once on the real AWS, for a short demo with one broken build.
 Open: `infra/aws/main.tf`, decision 59.
 
 ## What comes next
