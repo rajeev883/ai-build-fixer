@@ -42,8 +42,6 @@ DOCKER_SECONDS = 60
 # The program "timeout" ends with this code when the time is over.
 TIMEOUT_EXIT_CODE = 124
 KILLED_EXIT_CODE = 137
-# Docker can report "out of memory" a moment later than the end of the container.
-MEMORY_REPORT_SECONDS = 3
 
 # --no-build and --no-install-project: building a package would run its code, and this
 # container has internet.
@@ -133,12 +131,6 @@ class Sandbox:
         if end is None:
             raise SandboxError(f"Docker could not run the sandbox. {_last_words(output)}")
         exit_code, out_of_memory = end
-        if exit_code == KILLED_EXIT_CODE and duration < seconds:
-            # Somebody killed it, and not our time limit. Give Docker time to say why.
-            give_up_at = time.monotonic() + MEMORY_REPORT_SECONDS
-            while not out_of_memory and time.monotonic() < give_up_at:
-                await anyio.sleep(0.2)
-                _, out_of_memory = await self._how_it_ended(container) or end
         return SandboxRun(
             step=step,
             outcome=_outcome(
@@ -304,6 +296,10 @@ def _outcome(exit_code: int, *, out_of_memory: bool, time_is_over: bool) -> Outc
     # A test can end with these codes too, so look at the clock as well.
     if time_is_over and exit_code in (TIMEOUT_EXIT_CODE, KILLED_EXIT_CODE):
         return "timeout"
+    # Docker sometimes never reports "out of memory". If the program was killed before our time
+    # limit, it was the memory limit, or the code killed itself. Both are never a success.
+    if exit_code == KILLED_EXIT_CODE:
+        return "out_of_memory"
     return "failed"
 
 

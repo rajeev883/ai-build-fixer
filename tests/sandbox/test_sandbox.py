@@ -68,30 +68,12 @@ async def test_only_the_install_step_has_internet_and_can_write() -> None:
     assert "--mount=type=volume,src=v,dst=/work,readonly" in tests
 
 
-async def test_waits_when_docker_reports_too_much_memory_late(tmp_path: Path) -> None:
-    # The first answer is "killed", and only the second one says why.
-    asked = tmp_path / "asked"
-    sandbox = with_fake_docker(
-        tmp_path,
-        f"""
-from pathlib import Path
-asked = Path({str(asked)!r})
-if args[0] == "inspect":
-    print("exited 137", "true" if asked.exists() else "false")
-    asked.touch()
-""",
-    )
-
-    assert (await sandbox.run_tests(b"")).outcome == "out_of_memory"
-
-
-async def test_a_killed_container_without_a_reason_is_a_failure(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+async def test_a_killed_program_used_too_much_memory_also_if_docker_does_not_say_it(
+    tmp_path: Path,
 ) -> None:
-    monkeypatch.setattr("build_fixer.sandbox.sandbox.MEMORY_REPORT_SECONDS", 0.5)
     sandbox = with_fake_docker(tmp_path, "if args[0] == 'inspect': print('exited 137 false')")
 
-    assert (await sandbox.run_tests(b"")).outcome == "failed"
+    assert (await sandbox.run_tests(b"")).outcome == "out_of_memory"
 
 
 @pytest.mark.parametrize("step", ["install", "tests"])
