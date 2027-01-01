@@ -27,7 +27,7 @@ You do not need this to use the project on a PC. It needs about 1 GB of memory, 
 | Few secrets | Kubernetes gets four settings, and not the keys for the AI model and the GitHub App | `scripts/kubernetes_secret.py` |
 | Limits | Each container gets at most 256 MB of memory | `backend.yaml`, `database.yaml` |
 
-Docker Desktop brings `kubectl` along. Install kind once with `winget install Kubernetes.kind`, and open a new terminal. Then start the cluster, the programs and the settings, one command after the other:
+Docker Desktop brings `kubectl` along. Install kind once with `winget install Kubernetes.kind`, and open a new terminal. VS Code may turn on the `.venv` of the project there after a moment, and this can interrupt a command. So wait until the prompt shows `(ai-build-fixer)`, and run `deactivate`. Then start the cluster, the programs and the settings, one command after the other:
 
 ```
 kind create cluster --config infra/kubernetes/cluster.yaml
@@ -46,6 +46,10 @@ kubectl -n build-fixer get pods --watch
 ```
 
 After one or two minutes, both show `1/1` and `Running`. The backend may start again once or twice, until the database is ready. Press Ctrl+C, then open http://127.0.0.1:8001/health. It shows `{"status":"ok"}`.
+
+If `kind create cluster` stops without a result, run the delete command at the end of this chapter and try again.
+
+This worked on a Windows PC with 8 GB of memory on 2026-12-30: both programs started, and Kubernetes replaced a deleted backend by itself. The six tests of the check "Kubernetes" passed there too, among them the stranger in the network and the new database pod. To run them on a new cluster: `python -m uv run --env-file .env pytest -m kubernetes`. They add two made-up jobs to the database of the cluster. The worker has not done a whole job with this database yet.
 
 To use it with the worker, let smee send to `http://127.0.0.1:8001/webhook`, and open a way to the database in a terminal of its own:
 

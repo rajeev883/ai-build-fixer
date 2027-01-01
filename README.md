@@ -165,7 +165,7 @@ To run the agent on a real build, follow [the setup guide](docs/setup.md). It ru
 - [x] 4. Pull requests, webhook, queue and approval
 - [ ] 5. Evaluation on 30 builds broken on purpose (round 1 is done)
 - [ ] 6. Monitoring, cost tracking and a security check (built, live test on the PC is open)
-- [ ] 7. Terraform, Kubernetes and a short AWS demo (files are tested, the PC and the real AWS are open)
+- [ ] 7. Terraform, Kubernetes and a short AWS demo (Kubernetes runs on the PC, the AWS demo is not done)
 - [ ] 8. Final README, architecture diagram, demo video (started)
 
 ## License
