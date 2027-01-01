@@ -11,7 +11,7 @@ An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safe
 
 **[Watch the demo on YouTube](https://www.youtube.com/watch?v=KDb7gyJpxh4)** (under 3 minutes, with captions and music). It is a screen recording of this example on a Windows PC. Waiting time is cut out: the agent's job took 10 and a half minutes, mostly for downloads on a slow connection.
 
-> **Status:** the agent works from the failed build to the pull request. It was tested on 30 broken builds. Only the short demo on AWS is not done, see [Stages](#stages).
+> **Status:** the agent works from the failed build to the pull request. It was tested on 30 broken builds, and it ran once on a small AWS server, which was deleted after the demo.
 
 ## How it works
 
@@ -60,7 +60,7 @@ flowchart TB
 | Safe testing | Docker, pytest, Ruff, mypy |
 | Checks and security | GitHub Actions, Gitleaks, Trivy |
 | Monitoring | OpenTelemetry, Prometheus, Grafana |
-| Deployment | Kubernetes (kind), Terraform. Not tried on the real AWS yet |
+| Deployment | Kubernetes (kind), Terraform. Ran once on AWS for a short demo |
 
 ## Results
 
@@ -185,7 +185,7 @@ To run the agent on a real build, follow [the setup guide](docs/setup.md). It ru
 - [x] 4. Pull requests, webhook, queue and approval
 - [x] 5. Evaluation on 30 builds broken on purpose
 - [x] 6. Monitoring, cost tracking and a security check
-- [ ] 7. Terraform, Kubernetes and a short AWS demo (Kubernetes runs on the PC, the AWS demo is not done)
+- [x] 7. Terraform, Kubernetes and a short AWS demo
 - [x] 8. Final README, architecture diagram, demo video
 
 ## License

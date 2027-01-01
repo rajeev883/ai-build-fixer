@@ -22,7 +22,7 @@
 
 ## AWS demo
 
-**This part costs money.** On 2026-12-30, the server, its address and its disk cost about $0.09 an hour together in Mumbai, at the normal price and without tax. That is about $0.40 for the 4 hours after which the server deletes itself. The steps below were not tried on the real AWS yet.
+**This part costs money.** On 2026-12-30, the server, its address and its disk cost about $0.09 an hour together in Mumbai, at the normal price and without tax. That is about $0.40 for the 4 hours after which the server deletes itself. The steps below worked on the real AWS on 2027-01-02, see [the result](../docs/deployment.md#aws-demo).
 
 | File in `aws/` | What it is for |
 | --- | --- |
@@ -75,4 +75,4 @@ Stop the backend, the worker and smee on the PC first, or both computers would t
    MSYS_NO_PATHCONV=1 aws ssm delete-parameters --names /build-fixer/env /build-fixer/key
    ```
 
-   Then look at the EC2 page of the AWS website, in the region Mumbai. It must show no running instance.
+   Then look at the EC2 page of the AWS website, in the region Mumbai. The server `ai-build-fixer-demo` must be `Terminated` or gone. Other servers on this page do not belong to this project.
