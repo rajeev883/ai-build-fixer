@@ -747,3 +747,15 @@ Each entry says what we chose, why, and what else we could have done. New entrie
 **Good to know:** the published numbers belong to the agent before this change. We compared both without the AI model: for the 30 builds, the model would see exactly the same text, and no fix of the three rounds would be refused. In code, only values in quotes are removed, because `token = load_token()` is not a secret. In settings files, values without quotes are removed too.
 
 **Other option:** the same strict rule for code as for logs. It finds a little more, but it would also hide normal code that the agent needs.
+
+### 66. Seven minutes to install the packages
+
+**Date:** 2027-01-02
+
+**Choice:** the sandbox may take 7 minutes to download the packages of a project, not 3. If this is still too short, the report says that the download took too long.
+
+**Why:** in the live test of stage 6, the agent found the right fix, but the slow connection of the PC needed more than 3 minutes for about 30 MB. So the fix was not tested, and there was no pull request.
+
+**Good to know:** a fix needs at least two installs, without the fix and with it. The worker stops a job after 20 minutes, so the limit cannot be much higher.
+
+**Other option:** keep the packages between two runs. That is much faster, but one repository could then leave something behind for the next one. It needs its own safety check first.

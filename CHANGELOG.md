@@ -73,6 +73,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- On a slow connection, the sandbox stopped the download of the packages too early, so a good fix was not tested. It now has 7 minutes instead of 3, and the report says when the download took too long.
 - The sandbox sometimes called a run "failed" and not "out of memory", because Docker can report the reason a moment later.
 - A good fix for an import error was not accepted as proven, because the error line names another folder in the sandbox.
 - The report left out some special spaces that a model can write, so it showed "100,000paise".

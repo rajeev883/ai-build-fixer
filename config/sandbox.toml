@@ -11,7 +11,9 @@ max_processes = 256
 # Space for temporary files. It counts as memory too.
 temp_mb = 256
 # How long each step may take.
-install_seconds = 180
+# A slow connection needs several minutes for the packages. A fix needs at least two installs, and
+# the worker stops a job after 20 minutes, so do not go much higher.
+install_seconds = 420
 test_seconds = 120
 
 [project]

@@ -8,7 +8,7 @@ The code of a repository can do anything, so its tests never run directly on the
 | Runs code of the repository? | No | Yes |
 | Internet | Yes | No |
 | Disk | Can write only to one volume, which is deleted at the end | Can only read, except for temporary files |
-| Time limit | 3 minutes | 2 minutes for each check |
+| Time limit | 7 minutes | 2 minutes for each check |
 
 All containers have these guards:
 

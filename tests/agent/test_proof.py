@@ -82,6 +82,7 @@ def test_the_summary_names_the_other_failed_checks() -> None:
     ("before", "reason"),
     [
         (result("failed", "no network", step="install"), "could not be installed"),
+        (result("timeout", "Downloading mypy", step="install"), "took too long"),
         (result("passed", "== 18 passed in 0.9s =="), "pass in the sandbox even without"),
         (result("timeout", LINE), "did not finish"),
         (result("failed", "E   OSError\n== 1 failed in 0.9s =="), "in another way"),
