@@ -98,6 +98,17 @@ On 2026-12-29, the whole way ran once on a Windows PC with 8 GB of memory, with 
 
 This was an easy case: the last commit held the mistake, and the agent sees the last commits. The search for missed builds and the second try after a problem were tested only with automatic tests.
 
+In the night to 2027-01-02, we repeated it with the monitoring and the final agent, on a slow internet connection:
+
+| Try | Result |
+| --- | --- |
+| First | Right cause and right fix, but the download of the packages took more than the limit of 3 minutes. So the fix was not tested, and the agent opened no pull request. 5 model calls, $0.0055 |
+| Second, with a limit of 7 minutes | 1 failed, 60 passed without the fix, and 61 passed with it. [Pull request by the agent](https://github.com/rajeev883/build-fixer-sample-app/pull/8), all four checks green. 4 model calls, $0.0041. It took 10 and a half minutes, mostly because of the slow download |
+
+This is the [monitoring page](docs/monitoring.md) after both tries:
+
+![Grafana page: backend and worker are running, no job is waiting, the total cost is $0.0095, and a table shows one untested fix and one pull request](docs/images/grafana-page.png)
+
 ## Safety rules
 
 - The agent never merges and never pushes to the main branch.
@@ -173,7 +184,7 @@ To run the agent on a real build, follow [the setup guide](docs/setup.md). It ru
 - [x] 3. Docker sandbox and fix writing
 - [x] 4. Pull requests, webhook, queue and approval
 - [x] 5. Evaluation on 30 builds broken on purpose
-- [ ] 6. Monitoring, cost tracking and a security check (built, live test on the PC is open)
+- [x] 6. Monitoring, cost tracking and a security check
 - [ ] 7. Terraform, Kubernetes and a short AWS demo (Kubernetes runs on the PC, the AWS demo is not done)
 - [ ] 8. Final README, architecture diagram, demo video (started)
 

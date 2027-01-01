@@ -2,6 +2,10 @@
 
 One page in Grafana shows if the backend and the worker are running, the waiting jobs, the costs, the time and the result of each try, and warnings.
 
+![The Grafana page after the live test: backend and worker are running, two tries, one untested fix and one pull request](images/grafana-page.png)
+
+This picture is from the live test in the night to 2027-01-02. "Messages from GitHub" shows 9 ignored messages: GitHub sends one when a build is ordered, starts and ends, and only a failed build becomes a job.
+
 ```mermaid
 flowchart LR
     backend & worker -- live numbers, OpenTelemetry --> prometheus[(Prometheus)]
