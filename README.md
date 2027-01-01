@@ -7,9 +7,13 @@ An AI agent that finds out why a CI/CD build failed, writes a fix, tests it safe
 
 **Example:** in a small shop app, the tax was calculated before the discount, and [the build failed](https://github.com/rajeev883/build-fixer-sample-app/actions/runs/53179684163). The agent found the cause in the log, tested a fix of one line in a closed container, and opened [this pull request](https://github.com/rajeev883/build-fixer-sample-app/pull/8).
 
-[![Demo video: an AI agent fixes a failed build](docs/images/demo-video.png)](https://www.youtube.com/watch?v=KDb7gyJpxh4)
+| The whole run on a PC | The agent on AWS |
+| --- | --- |
+| [![Demo video: an AI agent fixes a failed build](docs/images/demo-video.png)](https://www.youtube.com/watch?v=KDb7gyJpxh4) | [![Demo video: the agent runs on an AWS server](docs/images/demo-video-aws.png)](https://www.youtube.com/watch?v=NJSlPycyvhw) |
 
 **[Watch the demo on YouTube](https://www.youtube.com/watch?v=KDb7gyJpxh4)** (under 3 minutes, with captions and music). It is a screen recording of this example on a Windows PC. Waiting time is cut out: the agent's job took 10 and a half minutes, mostly for downloads on a slow connection.
+
+**[Watch the AWS demo](https://www.youtube.com/watch?v=NJSlPycyvhw)** (1 and a half minutes). The agent runs on a small AWS server and opens [another pull request](https://github.com/rajeev883/build-fixer-sample-app/pull/10). Afterwards, the server was deleted.
 
 > **Status:** the agent works from the failed build to the pull request. It was tested on 30 broken builds, and it ran once on a small AWS server, which was deleted after the demo.
 

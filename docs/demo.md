@@ -2,6 +2,8 @@
 
 [The demo video](https://www.youtube.com/watch?v=KDb7gyJpxh4) is a screen recording of a real run on 2 January 2027: a build fails, and the agent opens a pull request. This page was the plan for it, and it helps to record a new one. The finished video has captions instead of a voice.
 
+[The AWS video](https://www.youtube.com/watch?v=NJSlPycyvhw) shows the same agent on a small AWS server, on the same day.
+
 [The first video](https://www.youtube.com/watch?v=EonyAUcP8JY) is older. It was made from the saved results of another run.
 
 > **When:** on a day without an evaluation round. The demo uses about 5 of the 100 free Groq requests of a day, and the worker must be off during a round.

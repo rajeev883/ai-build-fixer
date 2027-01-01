@@ -62,7 +62,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Terraform files for one small AWS server that deletes itself after 4 hours. They are checked with a fake AWS. A rehearsal of `demo.sh` found one mistake, which is repaired: the worker would have looked for its key under the path of the PC.
 - Architecture diagram in the README, a setup guide in `docs/setup.md`, and the MIT license.
 - `docs/questions.md`: 38 questions about the project with short answers.
-- Demo video, linked in the README: a screen recording of a real run on 2 January 2027. `docs/demo.md` is the plan for recording a new one.
+- Two demo videos, linked in the README: screen recordings of real runs on 2 January 2027, one on a PC and one on AWS. `docs/demo.md` is the plan for recording a new one.
 
 ### Changed
 
